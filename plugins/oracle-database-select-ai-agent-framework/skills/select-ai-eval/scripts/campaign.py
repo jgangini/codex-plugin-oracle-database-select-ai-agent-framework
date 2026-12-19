@@ -6,7 +6,7 @@ import os
 import tempfile
 import re
 import statistics
-from collections import Counter
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ARMS = ("A", "B")
@@ -129,7 +129,7 @@ class Campaign:
         require((result["arm"], result["case"]) == (arm, case), "Verifier returned a different case")
         self.record(result)
 
-    def report(self, *, learn=False):
+    def _observations(self):
         seen, waiting, pending, pairs = set(), [], [], []
         observed = {arm: [] for arm in ARMS}
         for i, case in self.cases.items():
@@ -155,26 +155,36 @@ class Campaign:
                 observed[arm].append(r)
             if len(results) == 2:
                 pairs.append((case, results["A"], results["B"]))
+        return observed, pairs, waiting, pending
+
+    @staticmethod
+    def _summary(records):
+        return dict(states=Counter(r["state"] for r in records),
+                    routes=Counter(r["route"] for r in records),
+                    median_ms=statistics.median(r["ms"] for r in records) if records else None)
+
+    def _groups(self, pairs):
+        buckets = defaultdict(list)
+        for case, a, b in pairs:
+            key = case["split"], case["kind"], case["family"]
+            buckets[key].append((case["id"], a, b))
+        for (split, kind, family), sample in sorted(buckets.items()):
+            success = "abstained" if kind == "negative" else "supported"
+            valid = [(i, a["state"], b["state"]) for i, a, b in sample
+                     if not {a["state"], b["state"]} & {"error", "review", "unverified"}]
+            yield dict(split=split, kind=kind, family=family, paired=len(sample), scored=len(valid),
+                       wins=[i for i, a, b in valid if a != success and b == success],
+                       losses=[i for i, a, b in valid if a == success and b != success],
+                       A=self._summary([a for _, a, _ in sample]),
+                       B=self._summary([b for _, _, b in sample]))
+
+    def report(self, *, learn=False):
+        observed, pairs, waiting, pending = self._observations()
         if learn:
             return self._lessons(pairs, waiting, pending)
-        groups = []
-        for split, kind, family in sorted({(c["split"], c["kind"], c["family"]) for c in self.cases.values()}):
-            sample = [(c["id"], a, b) for c, a, b in pairs if (c["split"], c["kind"], c["family"]) == (split, kind, family)]
-            if not sample:
-                continue
-            success = "abstained" if kind == "negative" else "supported"
-            valid = [x for x in sample if not {x[1]["state"], x[2]["state"]} & {"error","review","unverified"}]
-            groups.append(dict(split=split, kind=kind, family=family, paired=len(sample), scored=len(valid),
-                wins=[i for i,a,b in valid if a["state"] != success and b["state"] == success],
-                losses=[i for i,a,b in valid if a["state"] == success and b["state"] != success],
-                **{arm:dict(states=Counter(x[j]["state"] for x in sample),
-                     median_ms=statistics.median(x[j]["ms"] for x in sample),
-                     routes=Counter(x[j]["route"] for x in sample)) for j,arm in enumerate(ARMS,1)}))
+        groups = list(self._groups(pairs))
         complete = not waiting and not pending and all(g["scored"] == g["paired"] for g in groups)
-        totals = {arm: dict(attempts=len(rs), states=Counter(r["state"] for r in rs),
-                            routes=Counter(r["route"] for r in rs),
-                            median_ms=statistics.median(r["ms"] for r in rs) if rs else None)
-                  for arm, rs in observed.items()}
+        totals = {arm: dict(attempts=len(rs), **self._summary(rs)) for arm, rs in observed.items()}
         return dict(plan=self.sha, pending=pending, reconcile_without_retry=waiting, groups=groups, totals=totals,
                     complete=complete, regressions=[i for g in groups for i in g["losses"]])
 

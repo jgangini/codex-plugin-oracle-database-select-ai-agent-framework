@@ -91,6 +91,12 @@ def inspect(root):
             count += 1
     result = dict(documents=count, questions=sum(1 for _ in questions_from(questions)),
                   corpus=corpus.hexdigest(), cases=hashlib.sha256(questions.read_bytes()).hexdigest())
+    result.update(check_credentials(root, cfg))
+    return result
+
+
+def check_credentials(root, cfg):
+    result = {}
     if cfg.get("oci_profile"):
         config = configparser.ConfigParser(interpolation=None)
         path = local(root, ".oci/config")
