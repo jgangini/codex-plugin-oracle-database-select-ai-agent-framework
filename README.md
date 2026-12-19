@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-165D63?style=flat-square" alt="Licencia MIT"></a>
-  <a href="plugins/oracle-database-select-ai-agent-framework/plugin.json"><img src="https://img.shields.io/badge/Plugin-0.2.0-C74634?style=flat-square" alt="Plugin 0.2.0"></a>
+  <a href="plugins/oracle-database-select-ai-agent-framework/plugin.json"><img src="https://img.shields.io/badge/Plugin-0.2.1-C74634?style=flat-square" alt="Plugin 0.2.1"></a>
 </p>
 
 <p align="center"><strong>Tecnologías</strong></p>
@@ -63,4 +63,4 @@ Para preparar una entrega pide **«Usa $select-ai-mcp para inspeccionar cómo co
 
 - [Arquitectura](docs/architecture.md) explica qué se conserva en el proyecto y qué llega a Oracle.
 - [Pruebas](docs/testing.md) muestra cómo validar el evaluador local y reconocer una ejecución incompleta.
-- [Tutorial](docs/tutorial.md) enseña a comparar, interpretar y repetir una evaluación.
+- [Tutorial](docs/tutorial.md) muestra cómo comparar aciertos sobre las mismas preguntas y localizar casos que dejaron de ser evaluables.

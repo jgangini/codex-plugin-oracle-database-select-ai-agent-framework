@@ -34,8 +34,31 @@ class Checks(unittest.TestCase):
             self.finish("B", i, b)
         result = self.lab.report()
         self.assertTrue(result["complete"])
+        for group in result["groups"]:
+            self.assertEqual(group["at_risk"], [])
+            self.assertEqual(group["comparable_successes"],
+                             {"A": 1, "B": 0} if group["kind"] == "answer" else {"A": 0, "B": 1})
         self.assertEqual(result["regressions"], [1])
         self.assertEqual(next(g for g in result["groups"] if g["kind"]=="negative")["wins"], [2])
+
+    def test_unscored_after_success_is_visible_but_not_a_loss(self):
+        for i, a, b in [(1, "supported", "error"), (2, "abstained", "review")]:
+            self.finish("A", i, a)
+            self.finish("B", i, b)
+        result = self.lab.report()
+        self.assertFalse(result["complete"])
+        self.assertEqual(result["regressions"], [])
+        for group in result["groups"]:
+            self.assertEqual(group["scored"], 0)
+            self.assertEqual(group["at_risk"], [1 if group["kind"] == "answer" else 2])
+            self.assertEqual(group["comparable_successes"], {"A": 0, "B": 0})
+
+    def test_recovered_error_is_not_a_paired_win(self):
+        self.finish("A", 1, "error")
+        self.finish("B", 1, "supported")
+        group, = self.lab.report()["groups"]
+        self.assertEqual((group["at_risk"], group["wins"], group["scored"]), ([], [], 0))
+        self.assertEqual(group["B"]["states"], {"supported": 1})
 
     def test_no_second_charge(self):
         calls = []

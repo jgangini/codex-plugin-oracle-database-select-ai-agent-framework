@@ -35,8 +35,20 @@ def graphs(cursor):
     return cursor.fetchall()
 
 
+def _allowed_tools(names):
+    if names is None:
+        return None
+    if not isinstance(names, (list, tuple, set, frozenset)) or not names:
+        raise ValueError("Provide the allowed tools for this case or omit the constraint")
+    return {identifier(name) for name in names}
+
+
 def history(cursor, team, execution, *, owner=None, expected_tools=None):
     """Read DBA history only for an explicitly scoped, authorized cross-schema operator."""
+    return _history(cursor, team, execution, owner, _allowed_tools(expected_tools))
+
+
+def _history(cursor, team, execution, owner, expected_tools):
     if not execution:
         return {"verified": False, "calls": []}
     view = "dba" if owner else "user"
@@ -62,10 +74,7 @@ def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None, expe
     team = identifier(team)
     if owner is not None:
         owner = identifier(owner)
-    if expected_tools is not None:
-        if not isinstance(expected_tools, (list, tuple, set, frozenset)) or not expected_tools:
-            raise ValueError("Provide the allowed tools for this case or omit the constraint")
-        expected_tools = {identifier(name) for name in expected_tools}
+    allowed = _allowed_tools(expected_tools)
     if wrapper:
         parts = wrapper.split(".")
         if len(parts) not in (2, 3):
@@ -86,6 +95,5 @@ def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None, expe
              team_name=>:team,user_prompt=>:prompt,team_exec_id=>:execution); end;""",
              output=output, team=team, prompt=question, execution=execution)
         answer = dict(team=team, executionId=execution.getvalue(), text=read_value(output.getvalue()))
-    answer.update(history(cursor, team, answer.get("executionId"), owner=owner,
-                          expected_tools=expected_tools))
+    answer.update(_history(cursor, team, answer.get("executionId"), owner, allowed))
     return answer

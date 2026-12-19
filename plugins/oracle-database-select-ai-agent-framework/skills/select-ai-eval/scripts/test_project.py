@@ -152,6 +152,17 @@ class OracleSession(unittest.TestCase):
         cursor.fetchall.return_value = [("SUCCEEDED", None)]
         self.assertTrue(oracle_adapter.invoke(cursor, "q", "QA", **args)["verified"])
 
+    def test_history_requires_exact_tools_even_during_reconciliation(self):
+        cursor = Mock()
+        for invalid in ("READ_CASE", [None], [], ["bad.tool"]):
+            with self.assertRaises(ValueError):
+                oracle_adapter.history(cursor, "qa", "example", expected_tools=invalid)
+        self.assertFalse(cursor.mock_calls)
+        cursor.fetchall.return_value = [("SUCCEEDED", "READ")]
+        for tools, expected in [({"read"}, True), (["READ_CASE"], False)]:
+            result = oracle_adapter.history(cursor, "qa", "example", expected_tools=tools)
+            self.assertIs(result["verified"], expected)
+
     def test_native_run(self):
         cursor = Mock()
         output, execution = Mock(), Mock()

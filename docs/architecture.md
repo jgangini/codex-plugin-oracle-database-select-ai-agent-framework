@@ -6,7 +6,7 @@ La persona que opera el agente necesita distinguir tres fallos que producen resp
 
 Las flechas verdes siguen una pregunta hasta Oracle. Las grises indican cómo se guarda el veredicto y cómo se consulta el registro para comparar A y B. El proyecto aporta las funciones que autorizan la consulta y revisan las fuentes.
 
-[Descarga la figura interactiva](assets/evaluacion.html) y abre el archivo en un navegador para consultar el código de cada componente. El visor de Archify incluye sus avisos y licencias.
+[Descarga la figura interactiva](assets/evaluacion.html) y abre el archivo en un navegador para consultar el código de cada componente. Los números de línea del visor corresponden a la revisión ilustrada. El visor de Archify incluye sus avisos y licencias.
 
 ## Responsabilidades
 

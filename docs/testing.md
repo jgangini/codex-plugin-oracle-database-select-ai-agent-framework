@@ -40,6 +40,8 @@ Se contrastó cada conteo con los documentos visibles para su usuario, el turno 
 
 ## Interpretación
 
+Cada grupo separa los aciertos de A y B sobre los mismos pares puntuables (`comparable_successes` sobre `scored`) de los resultados de todos los intentos. Si A acertó y B terminó en `error`, `unverified` o `review`, el ID aparece en `at_risk`. Investiga esos casos incluso cuando `losses` esté vacío. La variación de aciertos entre pares puntuables es igual a las ganancias menos las pérdidas.
+
 Un resultado `complete: false` requiere revisar las causas. Un caso en `pending` aún no empezó. Uno en `reconcile_without_retry` ya tiene una reserva. Las categorías `error`, `review` y `unverified` impiden dar el par por evaluado. Informa también el número de aciertos sobre todos los intentos para que los fallos de servicio permanezcan visibles.
 
 El [protocolo](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/protocolo.md) separa la localización por código, las preguntas con respuesta y los controles negativos. Una muestra utilizada para ajustar las instrucciones sirve para diagnóstico. Reserva documentos diferentes si necesitas estimar la precisión futura.

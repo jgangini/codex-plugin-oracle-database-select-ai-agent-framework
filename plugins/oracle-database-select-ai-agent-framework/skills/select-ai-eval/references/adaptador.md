@@ -21,7 +21,8 @@ def run(root, folder, app):
         start = monotonic()
         with app.test_cursor() as cursor:
             result = invoke(cursor, questions[case]["q"], team, authorized=True,
-                            wrapper=cfg.get("wrapper"), owner=cfg.get("owner"))
+                            wrapper=cfg.get("wrapper"), owner=cfg.get("owner"),
+                            expected_tools=app.expected_tools(arm, case))
         return result, round((monotonic() - start) * 1000)
 
     def grade(arm, case, reply):
@@ -57,7 +58,7 @@ def run(root, folder, app):
 
 ## Evidencia de herramientas por caso
 
-Para un caso que necesita recuperación, pasa a `invoke` el parámetro opcional `expected_tools` con una colección no vacía de nombres admitidos por la rúbrica antes del ensayo. Exige al menos una llamada registrada y que cada herramienta observada pertenezca a esa colección. Si el equipo termina sin llamar o utiliza una herramienta ajena, conserva las llamadas y marca el turno como no verificado. Omite el parámetro cuando sea válida una aclaración sin herramientas. Sigue comprobando el contenido, el sujeto y las citas con el original. No uses este adaptador del evaluador como sustituto de la autorización MCP.
+Define `app.expected_tools(arm, case)` antes de empezar. Devuelve los nombres permitidos para ese caso y versión. Devuelve `None` solo si la rúbrica admite respuestas sin herramienta. Para un caso que necesita recuperación, pasa a `invoke` y a `history` durante la reconciliación el mismo parámetro opcional `expected_tools` con una colección no vacía de nombres admitidos por la rúbrica antes del ensayo. Exige al menos una llamada registrada y que cada herramienta observada pertenezca a esa colección. Si el equipo termina sin llamar o utiliza una herramienta ajena, conserva las llamadas y marca el turno como no verificado. Omite el parámetro cuando sea válida una aclaración sin herramientas. Sigue comprobando el contenido, el sujeto y las citas con el original. No uses este adaptador del evaluador como sustituto de la autorización MCP.
 
 ## Límites operativos
 

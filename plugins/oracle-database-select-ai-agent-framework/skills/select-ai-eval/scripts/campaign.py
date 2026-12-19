@@ -179,6 +179,9 @@ class Campaign:
             valid = [(i, a["state"], b["state"]) for i, a, b in sample
                      if not {a["state"], b["state"]} & UNSCORED]
             yield dict(split=split, kind=kind, family=family, paired=len(sample), scored=len(valid),
+                       comparable_successes={"A": sum(a == success for _, a, _ in valid),
+                                             "B": sum(b == success for _, _, b in valid)},
+                       at_risk=[i for i, a, b in sample if a["state"] == success and b["state"] in UNSCORED],
                        wins=[i for i, a, b in valid if a != success and b == success],
                        losses=[i for i, a, b in valid if a == success and b != success],
                        A=self._summary([a for _, a, _ in sample]),

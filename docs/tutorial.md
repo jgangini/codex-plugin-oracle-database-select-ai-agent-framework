@@ -38,10 +38,27 @@ Busca `totals.A.states.supported` con valor 1 y los tres turnos de `pending`. La
 Reproduce cuatro observaciones ficticias de un ensayo independiente. `replay` usa una carpeta temporal y deja `$run` intacto. El caso 1 pasa de una aclaración a una respuesta respaldada. En el caso 2 ambas versiones reconocen que falta evidencia.
 
 ```powershell
-python -B "$skill/scripts/campaign.py" replay "$skill/references/ensayo-ejemplo.json"
+$result = python -B "$skill/scripts/campaign.py" replay "$skill/references/ensayo-ejemplo.json" | ConvertFrom-Json
+$result.report
 ```
 
 Dentro de `report.groups`, en el grupo `catalog`, verás el caso 1 en `wins`. En `learning.transitions`, `replicate` propone verificar si la mejora se repite y `protect` identifica el control negativo que conviene conservar. Cada cambio necesita una explicación que se pueda comprobar en las fuentes.
+
+Para practicar con un fallo de servicio, cambia el resultado B del control negativo en una copia temporal del ejemplo.
+
+```powershell
+$example = Get-Content "$skill/references/ensayo-ejemplo.json" -Raw | ConvertFrom-Json
+$turn = $example.observations | Where-Object { $_.arm -eq 'B' -and $_.case -eq 2 }
+$turn.state = 'error'
+$turn.verified = $false
+$turn.execution_hash = $null
+$copy = Join-Path $work "incompleto.json"
+$example | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $copy -Encoding utf8
+$partial = python -B "$skill/scripts/campaign.py" replay $copy | ConvertFrom-Json
+$partial.report.groups | Select-Object family, kind, split, paired, scored, comparable_successes, at_risk, losses
+```
+
+En el grupo negativo verás el caso 2 en `at_risk` y ninguna pérdida confirmada en `losses`. Hay un par registrado y cero pares puntuables. Cuando `scored` es cero, deja el porcentaje sin calcular. Revisa el historial y la ruta antes de retocar las instrucciones. Si ambos turnos pueden puntuarse y B pasa de acertar a pedir aclaración, el ID queda en `losses`. Para un control negativo el acierto esperado es `abstained`.
 
 ## Pasar de la muestra a Oracle
 
