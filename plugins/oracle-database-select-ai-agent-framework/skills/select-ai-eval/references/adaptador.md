@@ -55,6 +55,10 @@ def run(root, folder, app):
 - `route_label` devuelve una categoría técnica breve. Emplea etiquetas opacas para familias y rutas. No registres textos, usuarios, URL, credenciales ni IDs de ejecución en claro. Las huellas sirven para comparar y pueden ser sensibles. Conserva el registro en almacenamiento privado.
 - Antes de crear una copia registra sus nombres únicos y comprueba que no existan. Crea herramientas, agente y tarea antes de asociarlos al equipo. No edites objetos compartidos. En la limpieza retira solo objetos propios en orden inverso y comprueba que las definiciones originales, los permisos y el equipo activo sigan intactos. Si falla la limpieza registra la incidencia sin ocultar el primer error.
 
+## Evidencia de herramientas por caso
+
+Para un caso que necesita recuperación, pasa a `invoke` el parámetro opcional `expected_tools` con una colección no vacía de nombres admitidos por la rúbrica antes del ensayo. Exige al menos una llamada registrada y que cada herramienta observada pertenezca a esa colección. Si el equipo termina sin llamar o utiliza una herramienta ajena, conserva las llamadas y marca el turno como no verificado. Omite el parámetro cuando sea válida una aclaración sin herramientas. Sigue comprobando el contenido, el sujeto y las citas con el original. No uses este adaptador del evaluador como sustituto de la autorización MCP.
+
 ## Límites operativos
 
 `run_one` reserva antes de llamar y compara el plan antes y después de la invocación. Una excepción conserva la reserva. `record` sirve para reconciliación y necesita un veredicto ya comprobado por el operador. La interfaz de línea de comandos no comprueba Oracle ni acredita por sí sola una ejecución. Las huellas detectan diferencias accidentales y no sustituyen controles de acceso o una firma de auditoría. `max_turns` limita los turnos previstos de una campaña. Los pasos internos, costes, concurrencia, vencimientos y pausas ante fallos dependen del adaptador.

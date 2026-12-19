@@ -136,6 +136,22 @@ class OracleSession(unittest.TestCase):
         with self.assertRaises(ValueError):
             oracle_adapter.invoke(cursor, "q", "qa", authorized=True, wrapper="app.ask")
 
+    def test_case_specific_tool_evidence(self):
+        cursor = Mock()
+        cursor.callfunc.return_value = '{"team":"QA","executionId":"example"}'
+        args = dict(authorized=True, wrapper="app.ask")
+        with self.assertRaises(ValueError):
+            oracle_adapter.invoke(cursor, "q", "QA", expected_tools="READER", **args)
+        self.assertFalse(cursor.mock_calls)
+        for tools, expected in [([None], False), (["OTHER"], False),
+                                (["READER", "OTHER"], False), (["READER", None], False),
+                                (["READER"], True)]:
+            cursor.fetchall.return_value = [("SUCCEEDED", tool) for tool in tools]
+            result = oracle_adapter.invoke(cursor, "q", "QA", expected_tools=["reader"], **args)
+            self.assertIs(result["verified"], expected)
+        cursor.fetchall.return_value = [("SUCCEEDED", None)]
+        self.assertTrue(oracle_adapter.invoke(cursor, "q", "QA", **args)["verified"])
+
     def test_native_run(self):
         cursor = Mock()
         output, execution = Mock(), Mock()

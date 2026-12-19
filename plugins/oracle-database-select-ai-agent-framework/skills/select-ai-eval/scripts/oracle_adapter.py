@@ -35,7 +35,7 @@ def graphs(cursor):
     return cursor.fetchall()
 
 
-def history(cursor, team, execution, *, owner=None):
+def history(cursor, team, execution, *, owner=None, expected_tools=None):
     """Read DBA history only for an explicitly scoped, authorized cross-schema operator."""
     if not execution:
         return {"verified": False, "calls": []}
@@ -48,11 +48,13 @@ def history(cursor, team, execution, *, owner=None):
         left join {view}_ai_agent_tool_history h on t.team_exec_id=h.team_exec_id
         where t.team_name=:team and t.team_exec_id=:execution{scope} order by h.start_date""", params)
     rows = cursor.fetchall()
-    return dict(verified=bool(rows) and all(r[0] == "SUCCEEDED" for r in rows),
-                calls=[r[1] for r in rows if r[1]])
+    verified = bool(rows) and all(state == "SUCCEEDED" for state, _ in rows)
+    if expected_tools is not None:
+        verified = verified and all(name in expected_tools for _, name in rows)
+    return dict(verified=verified, calls=[name for _, name in rows if name])
 
 
-def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None):
+def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None, expected_tools=None):
     """Use an existing project ASK(question, thread, consent, team) or native RUN_TEAM."""
     if authorized is not True or not question.strip():
         raise ValueError("An authorized scope and a nonempty question are required")
@@ -60,6 +62,10 @@ def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None):
     team = identifier(team)
     if owner is not None:
         owner = identifier(owner)
+    if expected_tools is not None:
+        if not isinstance(expected_tools, (list, tuple, set, frozenset)) or not expected_tools:
+            raise ValueError("Provide the allowed tools for this case or omit the constraint")
+        expected_tools = {identifier(name) for name in expected_tools}
     if wrapper:
         parts = wrapper.split(".")
         if len(parts) not in (2, 3):
@@ -80,5 +86,6 @@ def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None):
              team_name=>:team,user_prompt=>:prompt,team_exec_id=>:execution); end;""",
              output=output, team=team, prompt=question, execution=execution)
         answer = dict(team=team, executionId=execution.getvalue(), text=read_value(output.getvalue()))
-    answer.update(history(cursor, team, answer.get("executionId"), owner=owner))
+    answer.update(history(cursor, team, answer.get("executionId"), owner=owner,
+                          expected_tools=expected_tools))
     return answer

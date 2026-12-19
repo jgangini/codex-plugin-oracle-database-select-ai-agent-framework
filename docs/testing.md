@@ -10,7 +10,9 @@ python -B -m unittest discover -s plugins/oracle-database-select-ai-agent-framew
 
 Una ejecución correcta termina con `OK`. Los casos cubren la conservación de archivos existentes, los límites de directorios privados, las claves y el wallet opcionales, los identificadores repetidos, el contrato del cursor Oracle, las reservas, la deriva del manifiesto y la reproducción de resultados. También comprueban que el lector rechace una huella de ejecución ajena al turno, que un propietario inválido detenga la consulta antes de invocar al equipo y que una ruta privada redirigida a una carpeta rastreada falle. Las pruebas de sesión utilizan dobles de la base de datos. La [prueba guiada](tutorial.md) también funciona sin credenciales.
 
-El paquete incluye un manifiesto estándar y otro para clientes locales que requieren `.codex-plugin`. La prueba de distribución compara el nombre, la versión, la ficha y las cinco habilidades.
+El paquete incluye un manifiesto estándar y otro para clientes locales que requieren `.codex-plugin`. La prueba de distribución compara el nombre, la versión, la ficha y las seis habilidades.
+
+Las pruebas locales de MCP generan SQL sin conectarse a Oracle. Comprueban los dos contratos de entrada, las operaciones por usuario, la separación de permisos y los errores de verificación. El ensayo de aislamiento distingue una respuesta de cero documentos de una denegación o un servicio indisponible. Comprueba también la retirada con el mismo acceso autenticado. Para una verificación real sigue el [procedimiento de MCP](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md) en un entorno de prueba autorizado.
 
 ## Separación de responsabilidades
 
@@ -23,6 +25,18 @@ El evaluador debe funcionar sin importar el adaptador Oracle ni la configuració
 3. Consulta el catálogo y comprueba las asignaciones. Si una vista no está disponible, registra qué verificación falta. Evita ampliar los permisos del usuario para resolverlo.
 4. Prueba una pregunta con dato y página conocidos, otra sin respaldo y otra cuyo documento esté fuera del alcance del actor. Revisa la traza del equipo y las herramientas. La falta de acceso debe impedir la entrega del pasaje.
 5. Compara los datos con la referencia y conserva las pérdidas y los fallos. Revisa las reservas abiertas antes de repetir una operación. Al finalizar verifica la retirada de los componentes temporales y la integridad del equipo original.
+
+## Ensayo de acceso por MCP
+
+En desarrollo se probó la ruta **gateway** contra un servidor MCP de Oracle con un equipo temporal y un documento sintético. Se usaron las hojas de inspección, registro, verificación y retirada de la habilidad instalada. Cada consumidor tenía su propia cuenta y dispositivo. Antes de aprobarlo, el dispositivo recibió una denegación.
+
+| Consumidor | ¿Ve el equipo? | Respuesta al pedir el conteo |
+| --- | --- | --- |
+| Propietario del documento | Sí | 1 |
+| Miembro del grupo sin documentos | Sí | 0 |
+| Usuario ajeno al grupo | No | Acceso denegado al invocarlo por nombre |
+
+Se contrastó cada conteo con los documentos visibles para su usuario, el turno guardado y la herramienta SQL del historial de Oracle. Tras retirar el acceso, los dos miembros conservaron la sesión, pudieron listar la herramienta y dejaron de ver o ejecutar el equipo. Se retiraron los recursos temporales y se cotejaron el equipo activo y sus permisos con el estado inicial. Este ensayo cubre la autorización de la aplicación. La vía nativa entre esquemas requiere su propia prueba.
 
 ## Interpretación
 

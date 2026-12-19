@@ -1,7 +1,7 @@
 {
   "name": "oracle-database-select-ai-agent-framework",
-  "version": "0.1.4",
-  "description": "Prepare Oracle Database Select AI Agent projects, inspect teams and graphs, run paired evaluations and refine document selection with verified evidence.",
+  "version": "0.2.0",
+  "description": "Inspect and evaluate Oracle Database Select AI agents, prepare MCP team sharing and test access isolation and document selection.",
   "author": {
     "name": "Joel Gangini",
     "url": "https://github.com/jgangini"
@@ -13,16 +13,17 @@
     "./skills/select-ai-inspect/",
     "./skills/select-ai-graph/",
     "./skills/select-ai-eval/",
-    "./skills/select-ai-improve/"
+    "./skills/select-ai-improve/",
+    "./skills/select-ai-mcp/"
   ],
   "interface": {
     "displayName": "Oracle Database Select AI Agent Framework",
     "shortDescription": "Evalúa agentes de Oracle",
-    "longDescription": "Prepara un proyecto privado, inspecciona equipos y grafos, contrasta ejecuciones con el historial de Oracle y verifica cambios de instrucciones mediante ensayos pareados. Las llamadas al proveedor requieren autorización y una conexión del proyecto.",
+    "longDescription": "Prepara proyectos privados, inspecciona equipos y grafos, compara respuestas con el historial de Oracle y genera pasos de acceso por MCP con pruebas de aislamiento y revocación.",
     "defaultPrompt": [
       "Usa $select-ai-bootstrap para preparar el proyecto, comprobar la conexión y configurar un equipo mínimo si hace falta.",
       "Usa $select-ai-eval para evaluar dos versiones del equipo con los documentos y preguntas locales.",
-      "Usa $select-ai-improve para corregir la invocación de herramientas y comparar las regresiones."
+      "Usa $select-ai-mcp para preparar el acceso al equipo y verificar los permisos de cada usuario."
     ],
     "brandColor": "#C74634",
     "composerIcon": "./assets/icon.svg",

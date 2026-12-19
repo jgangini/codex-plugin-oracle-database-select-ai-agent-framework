@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-165D63?style=flat-square" alt="Licencia MIT"></a>
-  <a href="plugins/oracle-database-select-ai-agent-framework/plugin.json"><img src="https://img.shields.io/badge/Plugin-0.1.4-C74634?style=flat-square" alt="Plugin 0.1.4"></a>
+  <a href="plugins/oracle-database-select-ai-agent-framework/plugin.json"><img src="https://img.shields.io/badge/Plugin-0.2.0-C74634?style=flat-square" alt="Plugin 0.2.0"></a>
 </p>
 
 <p align="center"><strong>Tecnologías</strong></p>
@@ -30,16 +30,19 @@
 
 Para probar el evaluador local basta el clon, Python 3.10 o posterior y un sistema de archivos con enlaces físicos. Sigue el [ejercicio de dos preguntas](docs/tutorial.md).
 
-Para instalar las cinco habilidades necesitas además Git y Codex CLI con soporte para plugins. Abre la raíz del clon en PowerShell.
+Para instalar las seis habilidades necesitas además Git y Codex CLI con soporte para plugins. Elige una sola de estas opciones.
+
+**OCI Local.** Si ya tienes este catálogo, comprueba si incluye el plugin con `codex plugin list --marketplace oci-local --available --json`. Si está disponible y aún no lo instalaste, ejecuta en PowerShell `codex plugin add oracle-database-select-ai-agent-framework@oci-local --json`. Verifica que figure instalado y habilitado con `codex plugin list --marketplace oci-local --json`.
+
+**Instalación independiente.** Si no usas OCI Local, abre la raíz del clon en PowerShell y registra el catálogo del proyecto una sola vez.
 
 ```powershell
 codex plugin marketplace add . --json
 codex plugin add oracle-database-select-ai-agent-framework@oracle-select-ai --json
+codex plugin list --marketplace oracle-select-ai --json
 ```
 
-Si tu catálogo **OCI Local** ya ofrece el plugin, puedes instalarlo directamente con `codex plugin add oracle-database-select-ai-agent-framework@oci-local --json` y omitir los dos comandos anteriores.
-
-Comprueba el identificador y la ruta devuelta. Abre una sesión de Codex en el proyecto que quieres evaluar y pide **«Usa $select-ai-bootstrap para preparar un proyecto privado y revisar qué falta para conectar Oracle»**. La instalación deja los modelos y las bases de datos intactos.
+Comprueba el identificador, la ruta y que el plugin esté habilitado. Abre una sesión de Codex en el proyecto que quieres evaluar y pide **«Usa $select-ai-bootstrap para preparar un proyecto privado y revisar qué falta para conectar Oracle»**. La instalación deja los modelos y las bases de datos intactos.
 
 Para las consultas reales se necesita una sesión autorizada con `python-oracledb`, un equipo de desarrollo y acceso a su historial. El proyecto aporta la rúbrica y comprueba la respuesta contra los originales.
 
@@ -52,6 +55,9 @@ Para las consultas reales se necesita una sesión autorizada con `python-oracled
 | [select-ai-graph](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-graph/SKILL.md) | Estado de los grafos y protocolo para revisar documentos, páginas y permisos |
 | [select-ai-eval](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/SKILL.md) | Aciertos, pérdidas, abstenciones y errores por grupo de preguntas |
 | [select-ai-improve](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-improve/SKILL.md) | Casos de regresión y propuesta de cambio para el siguiente ensayo |
+| [select-ai-mcp](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/SKILL.md) | Hojas SQL por identidad, pruebas de permisos y revocación de acceso a equipos por MCP |
+
+Para preparar una entrega pide **«Usa $select-ai-mcp para inspeccionar cómo compartir el equipo con un consumidor de prueba. Conserva la autorización de la aplicación»**. El [procedimiento MCP](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md) distingue acceso nativo y acceso mediado por la aplicación. Los scripts funcionan sin red y generan hojas independientes para revisión.
 
 ## Documentación
 
