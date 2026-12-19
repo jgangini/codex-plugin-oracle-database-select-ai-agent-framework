@@ -2,6 +2,12 @@
 
 La persona que opera el agente necesita distinguir tres fallos que producen respuestas parecidas. Oracle puede terminar sin llamar a la herramienta, el buscador puede seleccionar otro archivo o el lector puede citar la página correcta y equivocarse en el dato. El registro conserva la ruta, el veredicto y la verificación del turno. Para distinguir las tres causas, el proyecto necesita conservar en privado las llamadas reales, la referencia y las páginas citadas.
 
+[![El proyecto envía un caso al evaluador. El adaptador autorizado consulta Oracle y el informe lee los pares guardados en el registro local.](assets/arquitectura.png)](assets/arquitectura.png)
+
+Las flechas verdes siguen una pregunta hasta Oracle. Las grises indican cómo se guarda el veredicto y cómo se consulta el registro para comparar A y B. El proyecto aporta las funciones que autorizan la consulta y revisan las fuentes.
+
+[Descarga la figura interactiva](assets/evaluacion.html) y abre el archivo en un navegador para consultar el código de cada componente. El visor de Archify incluye sus avisos y licencias.
+
 ## Responsabilidades
 
 | Etapa | El plugin | El proyecto consumidor |

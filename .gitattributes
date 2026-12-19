@@ -1,0 +1,3 @@
+# Preserve the self-contained Archify export and its embedded fonts verbatim.
+docs/assets/evaluacion.html binary linguist-generated=true
+**/assets/icon.svg text eol=lf

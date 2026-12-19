@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="plugins/oracle-database-select-ai-agent-framework/assets/logo.png" alt="Búho que revisa un documento sobre una base de datos" width="224">
+  <img src="docs/assets/portada.png" alt="Búho que revisa un documento sobre una base de datos" width="224">
 </p>
 
 <h3 align="center">Oracle Database Select AI Agent Framework</h3>
@@ -8,15 +8,15 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-165D63?style=flat-square" alt="Licencia MIT"></a>
-  <a href="plugins/oracle-database-select-ai-agent-framework/.codex-plugin/plugin.json"><img src="https://img.shields.io/badge/Plugin-0.1.3-C74634?style=flat-square" alt="Plugin 0.1.3"></a>
+  <a href="plugins/oracle-database-select-ai-agent-framework/plugin.json"><img src="https://img.shields.io/badge/Plugin-0.1.4-C74634?style=flat-square" alt="Plugin 0.1.4"></a>
 </p>
 
 <p align="center"><strong>Tecnologías</strong></p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Codex-CLI-303134?style=flat-square" alt="Codex CLI">
-  <img src="https://img.shields.io/badge/Python-3.10%2B-306998?style=flat-square" alt="Python 3.10 o posterior">
-  <img src="https://img.shields.io/badge/Oracle_Database-Select_AI-C74634?style=flat-square" alt="Oracle Database Select AI">
+  <a href="#inicio-rápido"><img src="https://img.shields.io/badge/Codex-CLI-303134?style=flat-square" alt="Codex CLI"></a>
+  <a href="docs/testing.md"><img src="https://img.shields.io/badge/Python-3.10%2B-306998?style=flat-square" alt="Python 3.10 o posterior"></a>
+  <a href="docs/architecture.md"><img src="https://img.shields.io/badge/Oracle_Database-Select_AI-C74634?style=flat-square" alt="Oracle Database Select AI"></a>
 </p>
 
 <p align="center">
@@ -37,6 +37,8 @@ codex plugin marketplace add . --json
 codex plugin add oracle-database-select-ai-agent-framework@oracle-select-ai --json
 ```
 
+Si tu catálogo **OCI Local** ya ofrece el plugin, puedes instalarlo directamente con `codex plugin add oracle-database-select-ai-agent-framework@oci-local --json` y omitir los dos comandos anteriores.
+
 Comprueba el identificador y la ruta devuelta. Abre una sesión de Codex en el proyecto que quieres evaluar y pide **«Usa $select-ai-bootstrap para preparar un proyecto privado y revisar qué falta para conectar Oracle»**. La instalación deja los modelos y las bases de datos intactos.
 
 Para las consultas reales se necesita una sesión autorizada con `python-oracledb`, un equipo de desarrollo y acceso a su historial. El proyecto aporta la rúbrica y comprueba la respuesta contra los originales.
@@ -54,5 +56,5 @@ Para las consultas reales se necesita una sesión autorizada con `python-oracled
 ## Documentación
 
 - [Arquitectura](docs/architecture.md) explica qué se conserva en el proyecto y qué llega a Oracle.
-- [Pruebas](docs/testing.md) muestra cómo verificar la instalación y reconocer una ejecución incompleta.
+- [Pruebas](docs/testing.md) muestra cómo validar el evaluador local y reconocer una ejecución incompleta.
 - [Tutorial](docs/tutorial.md) enseña a comparar, interpretar y repetir una evaluación.

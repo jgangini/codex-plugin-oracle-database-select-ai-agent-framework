@@ -11,6 +11,18 @@ import oracle_adapter
 import project
 
 
+class Distribution(unittest.TestCase):
+    def test_local_manifest_matches_portable_plugin(self):
+        root = Path(__file__).resolve().parents[3]
+        manifest = json.loads((root / "plugin.json").read_text("utf-8"))
+        legacy = json.loads((root / ".codex-plugin/plugin.json").read_text("utf-8"))
+        self.assertEqual(legacy.pop("interface"), manifest.pop("extensions")["com.openai"]["interface"])
+        self.assertEqual(sorted(legacy.pop("skills")), sorted(
+            f"./skills/{p.parent.name}/" for p in (root / "skills").glob("*/SKILL.md")))
+        manifest.pop("$schema")
+        self.assertEqual(legacy, manifest)
+
+
 class PrivateProject(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()

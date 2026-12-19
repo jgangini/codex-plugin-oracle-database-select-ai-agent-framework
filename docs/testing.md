@@ -10,6 +10,12 @@ python -B -m unittest discover -s plugins/oracle-database-select-ai-agent-framew
 
 Una ejecución correcta termina con `OK`. Los casos cubren la conservación de archivos existentes, los límites de directorios privados, las claves y el wallet opcionales, los identificadores repetidos, el contrato del cursor Oracle, las reservas, la deriva del manifiesto y la reproducción de resultados. También comprueban que el lector rechace una huella de ejecución ajena al turno, que un propietario inválido detenga la consulta antes de invocar al equipo y que una ruta privada redirigida a una carpeta rastreada falle. Las pruebas de sesión utilizan dobles de la base de datos. La [prueba guiada](tutorial.md) también funciona sin credenciales.
 
+El paquete incluye un manifiesto estándar y otro para clientes locales que requieren `.codex-plugin`. La prueba de distribución compara el nombre, la versión, la ficha y las cinco habilidades.
+
+## Separación de responsabilidades
+
+El evaluador debe funcionar sin importar el adaptador Oracle ni la configuración del proyecto. A su vez, el adaptador recibe una sesión existente y permanece independiente de la configuración. Las tres reglas locales de Sentrux comprueban estas dependencias. Para comprobar el comportamiento sin una base de datos, ejecuta el ensayo de [reproducción local](tutorial.md#cómo-se-lee-una-comparación-completa).
+
 ## Validación con Oracle
 
 1. Verifica destino, actor, equipo y proveedor. Obtén autorización para las preguntas y los pasajes de la campaña. Registra el límite de turnos.
