@@ -13,8 +13,9 @@ from oracle_adapter import catalog, graphs
 
 def local(root, child):
     root = root.resolve()
-    path = (root / child).resolve()
-    if not path.is_relative_to(root) or path == root:
+    expected = root / child
+    path = expected.resolve()
+    if path != expected or not path.is_relative_to(root) or path == root:
         raise ValueError("Use a path inside the designated directory")
     return path
 

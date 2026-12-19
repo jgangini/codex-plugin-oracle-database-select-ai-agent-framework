@@ -8,7 +8,7 @@ Ejecuta desde la raíz del clon con Python 3.10 o posterior y Git. Las pruebas c
 python -B -m unittest discover -s plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/scripts
 ```
 
-Una ejecución correcta termina con `OK`. Los casos cubren la conservación de archivos existentes, los límites de directorios privados, las claves y el wallet opcionales, los identificadores repetidos, el contrato del cursor Oracle, las reservas, la deriva del manifiesto y la reproducción de resultados. Las pruebas de sesión utilizan dobles de la base de datos. La [prueba guiada](tutorial.md) también funciona sin credenciales.
+Una ejecución correcta termina con `OK`. Los casos cubren la conservación de archivos existentes, los límites de directorios privados, las claves y el wallet opcionales, los identificadores repetidos, el contrato del cursor Oracle, las reservas, la deriva del manifiesto y la reproducción de resultados. También comprueban que el lector rechace una huella de ejecución ajena al turno, que un propietario inválido detenga la consulta antes de invocar al equipo y que una ruta privada redirigida a una carpeta rastreada falle. Las pruebas de sesión utilizan dobles de la base de datos. La [prueba guiada](tutorial.md) también funciona sin credenciales.
 
 ## Validación con Oracle
 

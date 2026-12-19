@@ -4,7 +4,7 @@ import re
 
 
 def identifier(value):
-    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_$#]{0,127}", value):
+    if not isinstance(value, str) or not re.fullmatch(r"[A-Za-z][A-Za-z0-9_$#]{0,127}", value):
         raise ValueError("Use a simple Oracle identifier")
     return value.upper()
 
@@ -58,6 +58,8 @@ def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None):
         raise ValueError("An authorized scope and a nonempty question are required")
     import oracledb
     team = identifier(team)
+    if owner is not None:
+        owner = identifier(owner)
     if wrapper:
         parts = wrapper.split(".")
         if len(parts) not in (2, 3):

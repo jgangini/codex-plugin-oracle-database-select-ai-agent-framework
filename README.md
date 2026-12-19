@@ -8,7 +8,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-165D63?style=flat-square" alt="Licencia MIT"></a>
-  <a href="plugins/oracle-database-select-ai-agent-framework/.codex-plugin/plugin.json"><img src="https://img.shields.io/badge/Plugin-0.1.2-C74634?style=flat-square" alt="Plugin 0.1.2"></a>
+  <a href="plugins/oracle-database-select-ai-agent-framework/.codex-plugin/plugin.json"><img src="https://img.shields.io/badge/Plugin-0.1.3-C74634?style=flat-square" alt="Plugin 0.1.3"></a>
 </p>
 
 <p align="center"><strong>Tecnologías</strong></p>

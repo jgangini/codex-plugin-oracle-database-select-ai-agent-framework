@@ -45,6 +45,21 @@ class PrivateProject(unittest.TestCase):
         with self.assertRaises(ValueError):
             project.files(self.root)
 
+    def test_private_directory_redirect(self):
+        other = self.root / "consumer"
+        public = other / "public"
+        public.mkdir(parents=True)
+        try:
+            (other / ".source").symlink_to(public, target_is_directory=True)
+        except OSError:
+            if sys.platform != "win32":
+                raise
+            subprocess.run(["cmd.exe", "/d", "/c", "mklink", "/j",
+                            str(other / ".source"), str(public)], check=True, capture_output=True)
+        with self.assertRaises(ValueError):
+            project.init(other)
+        self.assertFalse(list(public.iterdir()))
+
     def test_git_boundary(self):
         def git(*args):
             return subprocess.check_output(["git", *args], cwd=self.root)
@@ -85,6 +100,13 @@ class OracleSession(unittest.TestCase):
                        dict(authorized=True, owner="foreign")]:
             with self.assertRaises(ValueError):
                 oracle_adapter.invoke(cursor, "q", "team", **kwargs)
+        self.assertFalse(cursor.mock_calls)
+
+    def test_validate_owner_before_inference(self):
+        cursor = Mock()
+        with self.assertRaises(ValueError):
+            oracle_adapter.invoke(cursor, "q", "qa", authorized=True,
+                                  wrapper="app.ask", owner="unknown.schema")
         self.assertFalse(cursor.mock_calls)
 
     def test_verified_wrapper(self):

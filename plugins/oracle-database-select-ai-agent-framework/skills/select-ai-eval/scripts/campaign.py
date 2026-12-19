@@ -10,9 +10,9 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 ARMS = ("A", "B")
-KINDS = {"answer", "negative", "identifier"}
-STATES = {"supported", "incorrect", "unsupported", "abstained", "clarify",
-          "error", "unverified", "review"}
+SUCCESS = {"answer": "supported", "negative": "abstained", "identifier": "supported"}
+UNSCORED = {"error", "unverified", "review"}
+STATES = {"supported", "incorrect", "unsupported", "abstained", "clarify"} | UNSCORED
 CONTEXT = {"cases", "corpus", "access", "profiles", "retrieval", "bindings", "scorer"}
 REVISION = {"role", "task", "tool"}
 DIGEST = re.compile(r"[a-f0-9]{64}")
@@ -63,7 +63,7 @@ def validate(plan):
         require(set(c) == {"id", "family", "kind", "split"}, "Invalid case fields")
         require(type(c["id"]) is int and c["id"] > 0 and c["id"] not in ids, "Invalid or duplicate case")
         ids.add(c["id"])
-        require(c["kind"] in KINDS and c["split"] in {"test", "holdout"}, "Invalid kind or split")
+        require(c["kind"] in SUCCESS and c["split"] in {"test", "holdout"}, "Invalid kind or split")
         require(isinstance(c["family"], str) and 0 < len(c["family"]) <= 80, "Invalid family")
     require(type(plan["max_turns"]) is int and plan["max_turns"] >= 2 * len(ids), "Insufficient turn allowance")
     return plan
@@ -101,21 +101,29 @@ class Campaign:
         h = r["execution_hash"]
         require(h is None or isinstance(h, str) and DIGEST.fullmatch(h), "Invalid execution hash")
         if not r["verified"] or not h:
-            require(state in {"error", "unverified", "review"}, "Unverified turn cannot count as success")
+            require(state in UNSCORED, "Unverified turn cannot count as success")
         require(not (self.cases[r["case"]]["kind"] == "negative" and state == "supported"), "Unexpected positive in negative case")
+
+    def _check_execution(self, result, *, register=False):
+        execution = result["execution_hash"]
+        if not execution:
+            return
+        claim = self.folder / (execution + ".used.json")
+        owner = dict(arm=result["arm"], case=result["case"], plan=self.sha)
+        if register:
+            try:
+                create(claim, owner)
+                return
+            except FileExistsError:
+                pass  # A previous write may have stopped after claiming the execution.
+        require(claim.is_file() and read(claim) == owner, "Missing or inconsistent execution claim")
 
     def record(self, r):
         arm, case = r["arm"], r["case"]
         require(read(self._path(arm, case, "reserved")) == {"plan": self.sha, "arm": arm, "case": case}, "Reservation mismatch")
         self._validate_result(r)
         require(not self._path(arm, case, "result").exists(), "Already completed")
-        if r["execution_hash"]:
-            claim = self.folder / (r["execution_hash"] + ".used.json")
-            owner = dict(arm=arm, case=case, plan=self.sha)
-            try:
-                create(claim, owner)
-            except FileExistsError:
-                require(read(claim) == owner, "Repeated execution")
+        self._check_execution(r, register=True)
         create(self._path(arm, case, "result"), dict(r, plan=self.sha))
 
     def run_one(self, arm, case, get_manifest, invoke, verify):
@@ -130,7 +138,7 @@ class Campaign:
         self.record(result)
 
     def _observations(self):
-        seen, waiting, pending, pairs = set(), [], [], []
+        waiting, pending, pairs = [], [], []
         observed = {arm: [] for arm in ARMS}
         for i, case in self.cases.items():
             results = {}
@@ -148,9 +156,7 @@ class Campaign:
                 r = read(path)
                 require(r.pop("plan") == self.sha and (r["arm"], r["case"]) == (arm, i), "Foreign result")
                 self._validate_result(r)
-                if r["execution_hash"]:
-                    require(r["execution_hash"] not in seen, "Repeated execution")
-                    seen.add(r["execution_hash"])
+                self._check_execution(r)
                 results[arm] = r
                 observed[arm].append(r)
             if len(results) == 2:
@@ -169,9 +175,9 @@ class Campaign:
             key = case["split"], case["kind"], case["family"]
             buckets[key].append((case["id"], a, b))
         for (split, kind, family), sample in sorted(buckets.items()):
-            success = "abstained" if kind == "negative" else "supported"
+            success = SUCCESS[kind]
             valid = [(i, a["state"], b["state"]) for i, a, b in sample
-                     if not {a["state"], b["state"]} & {"error", "review", "unverified"}]
+                     if not {a["state"], b["state"]} & UNSCORED]
             yield dict(split=split, kind=kind, family=family, paired=len(sample), scored=len(valid),
                        wins=[i for i, a, b in valid if a != success and b == success],
                        losses=[i for i, a, b in valid if a == success and b != success],
@@ -192,9 +198,9 @@ class Campaign:
         """Save only transitions and case IDs. Never infer a cause from a score."""
         buckets = {}
         for case, a, b in pairs:
-            success = "abstained" if case["kind"] == "negative" else "supported"
+            success = SUCCESS[case["kind"]]
             old, new = a["state"], b["state"]
-            if {old, new} & {"error", "unverified", "review"}:
+            if {old, new} & UNSCORED:
                 action = "investigate"
             elif new in {"unsupported", "incorrect"}:
                 action = "check_evidence"

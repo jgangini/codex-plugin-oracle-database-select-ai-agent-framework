@@ -1,5 +1,6 @@
 """Synthetic tests. Never connect to Oracle."""
 import copy
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -101,6 +102,15 @@ class Checks(unittest.TestCase):
         self.assertEqual(self.lab.report()["reconcile_without_retry"], [["B",1]])
         self.lab.record(verdict("B",1,"supported"))
         self.assertEqual(len(self.lab.report()["groups"]), 1)
+
+    def test_reject_changed_execution(self):
+        self.finish("A", 1, "supported")
+        path = self.lab.folder / "A-1.result.json"
+        result = json.loads(path.read_text("utf8"))
+        result["execution_hash"] = fingerprint("another execution")
+        path.write_text(json.dumps(result), encoding="utf8")
+        with self.assertRaises(ValueError):
+            self.lab.report()
 
     def test_offline_replay(self):
         data = dict(plan=manifest(), observations=[])

@@ -1,6 +1,6 @@
 {
   "name": "oracle-database-select-ai-agent-framework",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "Prepare Oracle Database Select AI Agent projects, inspect teams and graphs, run paired evaluations and refine document selection with verified evidence.",
   "author": {
     "name": "Joel Gangini"
