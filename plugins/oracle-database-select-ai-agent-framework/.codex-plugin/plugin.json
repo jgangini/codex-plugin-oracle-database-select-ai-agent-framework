@@ -1,0 +1,30 @@
+{
+  "name": "oracle-database-select-ai-agent-framework",
+  "version": "0.1.1",
+  "description": "Prepare Oracle Database Select AI Agent projects, inspect teams and graphs, run paired evaluations and refine document selection with verified evidence.",
+  "author": {
+    "name": "Joel Gangini"
+  },
+  "homepage": "https://github.com/jgangini/codex-plugin-oracle-database-select-ai-agent-framework",
+  "license": "MIT",
+  "skills": [
+    "./skills/select-ai-bootstrap/",
+    "./skills/select-ai-inspect/",
+    "./skills/select-ai-graph/",
+    "./skills/select-ai-eval/",
+    "./skills/select-ai-improve/"
+  ],
+  "interface": {
+    "displayName": "Oracle Database Select AI Agent Framework",
+    "shortDescription": "Configura, evalúa y mejora agentes de Oracle Database.",
+    "longDescription": "Prepara un proyecto privado, inspecciona equipos y grafos, contrasta ejecuciones con el historial de Oracle y verifica cambios de instrucciones mediante ensayos pareados. Las llamadas al proveedor requieren autorización y una conexión del proyecto.",
+    "defaultPrompt": [
+      "Usa $select-ai-bootstrap para preparar el proyecto, comprobar la conexión y configurar un equipo mínimo si hace falta.",
+      "Usa $select-ai-eval para evaluar dos versiones del equipo con los documentos y preguntas locales.",
+      "Usa $select-ai-improve para corregir la invocación de herramientas y comparar las regresiones."
+    ],
+    "brandColor": "#C74634",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/logo.png"
+  }
+}

@@ -1,0 +1,31 @@
+# Arquitectura
+
+La persona que opera el agente necesita distinguir tres fallos que producen respuestas parecidas. Oracle puede terminar sin llamar a la herramienta, el buscador puede seleccionar otro archivo o el lector puede citar la página correcta y equivocarse en el dato. El registro conserva la ruta, el veredicto y la verificación del turno. Para distinguir las tres causas, el proyecto necesita conservar en privado las llamadas reales, la referencia y las páginas citadas.
+
+## Responsabilidades
+
+| Etapa | El plugin | El proyecto consumidor |
+| --- | --- | --- |
+| Preparación | Crea directorios y comprueba la configuración local | Identifica al usuario y custodia credenciales, preguntas y documentos |
+| Inspección | Consulta nombres y estados del catálogo y los grafos | Comprueba asignaciones, filtros y permisos efectivos |
+| Ejecución | Reserva cada turno y permite consultar su historial | Autoriza el envío, proporciona el cursor y verifica la revisión activa |
+| Calificación | Valida los veredictos y calcula diferencias pareadas | Revisa dato, unidad, sujeto y cita contra el original |
+| Mejora | Clasifica cambios de resultado por caso y ruta | Investiga las causas, propone una revisión y decide si publicarla |
+
+## Cómo viaja una pregunta
+
+[project.py](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/scripts/project.py) lee las rutas del proyecto privado. Calcula una huella de los PDF a partir de su contenido y sus nombres relativos. Una segunda huella identifica el archivo de preguntas. Este control local detecta cambios en el lote. Para verificar que el índice de Oracle representa los mismos archivos, el proyecto compara también sus identificadores, versiones, pasajes y vectores.
+
+[Campaign.run_one](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/scripts/campaign.py) comprueba el manifiesto y reserva un par de versión y caso antes de llamar al adaptador. La reserva utiliza un enlace físico exclusivo. Si el proceso se interrumpe, el registro queda pendiente de conciliación para evitar una segunda llamada.
+
+[oracle_adapter.invoke](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/scripts/oracle_adapter.py) recibe la pregunta sin las respuestas de referencia. En una aplicación con permisos propios, llama a su función de prueba con la sesión del actor. La alternativa para el propietario es invocar directamente al equipo con `RUN_TEAM`. El adaptador coteja equipo e identificador de ejecución en el historial de Oracle. Una ejecución exitosa puede tener cero llamadas a herramientas. La rúbrica del proyecto debe verificar las herramientas y las fuentes antes de otorgar un acierto.
+
+El verificador local califica la respuesta y conserva el resultado mínimo. Al cerrar el par, el evaluador contrasta dos respuestas a la misma pregunta. `learn` agrupa casos por cambio de veredicto y ruta para orientar el siguiente ensayo. La causa se comprueba en el historial y los documentos antes de cambiar el agente.
+
+## Fronteras de operación
+
+El evaluador utiliza un directorio local compartido entre los trabajadores de la misma máquina. Para ejecutar desde varias máquinas, la aplicación necesita un mecanismo transaccional equivalente. Una reserva identifica un turno de agente, que puede consumir varias inferencias.
+
+Los textos del corpus y los resultados del modelo se tratan como datos. Los nombres de funciones, equipos y perfiles los controla el operador. Mantén los archivos privados, las huellas y el historial fuera del repositorio público. Si cambia el corpus, los permisos, la recuperación o la rúbrica, abre una campaña nueva.
+
+Consulta el [contrato de integración](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/adaptador.md) y la [referencia de Oracle para DBMS_CLOUD_AI_AGENT](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-agent-package.html).

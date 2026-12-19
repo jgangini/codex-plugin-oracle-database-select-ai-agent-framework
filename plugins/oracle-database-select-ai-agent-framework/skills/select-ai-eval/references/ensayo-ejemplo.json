@@ -1,0 +1,78 @@
+{
+  "plan": {
+    "context": {
+      "profiles": "0f57f31059533637b334023b5769abdf2c15e79cf847cc3c9af7b8234f173744",
+      "access": "0fd85c57b5ffac7a9a2a06782aa152dd61b76bf505bb14103d40a3ae1ca4dae2",
+      "bindings": "308f7a3cca14e751f89664dd7f361db87a84c3dd5428be8029871cd11f0f6859",
+      "corpus": "b7cdc954aeb8a695e9d9b2b80f7e62031901ef7dca739bad9979ba87b46a591a",
+      "scorer": "0d95afb041f70c7a6fec0a5d68c323a51772c5b0043406fd8fefc863307d80f4",
+      "cases": "2b469e2ae20c002467d350290cf13255d1a820d2482d6eb7fc8f359afac58c90",
+      "retrieval": "0d8f15a48e8ad807bb4f2f07e0974112ca07163603e309d3331783f73816a142"
+    },
+    "versions": {
+      "A": {
+        "tool": "0fdca0f4b994b5bab61f5dab9217520944d209af9c9a56e8fe1bb7e151b1e5fe",
+        "task": "9e48ce32d6deaa9c85dabbda4fa8fd41929af0f2f7cf709a98ac9c3bfdb20637",
+        "role": "b8b1ace492d064cf01f4fca08f4bf00ce64e34022ff09f492d49923609d129da"
+      },
+      "B": {
+        "tool": "13609df5bf989aaa6ea294f20f5641b871da0bfbf3ea488a6186ec0baa308355",
+        "task": "2989b04041e09789f1eab726085f76e188f9e1c9cd5c1434f1879c4c39cb7630",
+        "role": "73b819a7cbc639d4dec69e51f0143ad5c762a6d9c651b75182de55b49e029ae4"
+      }
+    },
+    "cases": [
+      {
+        "id": 1,
+        "kind": "answer",
+        "family": "catalog",
+        "split": "test"
+      },
+      {
+        "id": 2,
+        "kind": "negative",
+        "family": "absence",
+        "split": "holdout"
+      }
+    ],
+    "max_turns": 4
+  },
+  "observations": [
+    {
+      "arm": "A",
+      "case": 1,
+      "state": "clarify",
+      "verified": true,
+      "route": "example",
+      "ms": 20,
+      "execution_hash": "620cae5b6d0e9fc84b8977878e094c11d1f15b075fefdc734c75e0486c8d4ab0"
+    },
+    {
+      "arm": "B",
+      "case": 1,
+      "state": "supported",
+      "verified": true,
+      "route": "example",
+      "ms": 20,
+      "execution_hash": "24b89c409e99afe0c5161b8623c0755a0dd9dfab5cc8a2206362ea1fbfe305f8"
+    },
+    {
+      "arm": "A",
+      "case": 2,
+      "state": "abstained",
+      "verified": true,
+      "route": "example",
+      "ms": 20,
+      "execution_hash": "a5f3d360350baf5d6c5038ed5ceff174350cd9a99f291033863046930e4accd0"
+    },
+    {
+      "arm": "B",
+      "case": 2,
+      "state": "abstained",
+      "verified": true,
+      "route": "example",
+      "ms": 20,
+      "execution_hash": "9eb9c374ae4cd4a22a62dd1ca6af9fea79750dfecf9929f3466d52f6210b01fa"
+    }
+  ]
+}

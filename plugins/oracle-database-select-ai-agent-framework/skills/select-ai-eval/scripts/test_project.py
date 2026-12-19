@@ -1,0 +1,120 @@
+"""Local tests with synthetic cases and a DB-API stand-in."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import Mock, patch
+
+import oracle_adapter
+import project
+
+
+class PrivateProject(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name).resolve()
+        project.init(self.root)
+        self.cfg, self.docs, self.questions = project.files(self.root)
+
+    def configure(self, **values):
+        self.cfg.update(values)
+        (self.root / ".select-ai/config.json").write_text(json.dumps(self.cfg), encoding="utf8")
+
+    def test_preserve_and_fingerprint(self):
+        self.questions.write_text('{"id":1,"q":"Where?"}', encoding="utf8")
+        doc = self.docs / "example.pdf"
+        doc.write_bytes(b"%PDF-1.4 sample")
+        project.init(self.root)
+        a = project.inspect(self.root)
+        self.assertEqual((a["documents"], a["questions"]), (1, 1))
+        doc.write_bytes(b"%PDF-1.4 changed")
+        self.assertNotEqual(a["corpus"], project.inspect(self.root)["corpus"])
+
+    def test_invalid_data(self):
+        self.questions.write_text('{"id":1,"q":"a"}\n{"id":1,"q":"b"}', encoding="utf8")
+        with self.assertRaises(ValueError):
+            project.inspect(self.root)
+        self.questions.write_text("", encoding="utf8")
+        (self.docs / "bad.pdf").write_bytes(b"plain text")
+        with self.assertRaises(ValueError):
+            project.inspect(self.root)
+        self.configure(documents="../.oci")
+        with self.assertRaises(ValueError):
+            project.files(self.root)
+
+    def test_git_boundary(self):
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=self.root)
+        git("init", "-q")
+        nested = self.root / "subproject"
+        nested.mkdir()
+        project.init(nested)
+        for path in [".select-ai/config.json", ".source/questions/cases.jsonl", ".oci/config"]:
+            self.assertTrue(git("check-ignore", "subproject/" + path))
+        git("add", "-f", "--", "subproject/.select-ai/config.json")
+        with self.assertRaises(ValueError):
+            project.init(nested)
+
+    def test_optional_credentials(self):
+        oci = self.root / ".oci"
+        (oci / "config").write_text("[DEFAULT]\ntenancy=t\nuser=u\nfingerprint=f\n"
+                                    "key_file=key.pem\nregion=r\n", encoding="utf8")
+        self.configure(oci_profile="DEFAULT")
+        with self.assertRaises(ValueError):
+            project.inspect(self.root)
+        (oci / "key.pem").touch()
+        self.configure(wallet=".oci/wallet")
+        with self.assertRaises(ValueError):
+            project.inspect(self.root)
+        (oci / "wallet").mkdir()
+        for name in ["tnsnames.ora", "ewallet.pem"]:
+            (oci / "wallet" / name).touch()
+        result = project.inspect(self.root)
+        self.assertTrue(result["oci_key_present"] and result["wallet_present"])
+        self.assertNotIn("key.pem", json.dumps(result))
+
+
+@patch.dict(sys.modules, {"oracledb": Mock()})
+class OracleSession(unittest.TestCase):
+    def test_scope(self):
+        cursor = Mock()
+        for kwargs in [dict(authorized=False), dict(authorized=True, wrapper="x.y()"),
+                       dict(authorized=True, owner="foreign")]:
+            with self.assertRaises(ValueError):
+                oracle_adapter.invoke(cursor, "q", "team", **kwargs)
+        self.assertFalse(cursor.mock_calls)
+
+    def test_verified_wrapper(self):
+        cursor = Mock()
+        cursor.callfunc.return_value = '{"team":"QA","executionId":"example"}'
+        cursor.fetchall.return_value = [("SUCCEEDED", "READER")]
+        reply = oracle_adapter.invoke(cursor, "q", "qa", authorized=True,
+                                      wrapper="app.ask", owner="local")
+        self.assertEqual(cursor.callfunc.call_args.args[-1], ["q", None, "Y", "QA"])
+        self.assertEqual(cursor.execute.call_args.args[1],
+                         dict(team="QA", execution="example", owner="LOCAL"))
+        self.assertTrue(reply["verified"])
+        self.assertEqual(reply["calls"], ["READER"])
+        cursor.callfunc.return_value = '{"team":"OTHER","executionId":"example"}'
+        with self.assertRaises(ValueError):
+            oracle_adapter.invoke(cursor, "q", "qa", authorized=True, wrapper="app.ask")
+
+    def test_native_run(self):
+        cursor = Mock()
+        output, execution = Mock(), Mock()
+        output.getvalue.return_value = "answer"
+        execution.getvalue.return_value = "example"
+        cursor.var.side_effect = [output, execution]
+        cursor.fetchall.return_value = [("FAILED", None)]
+        reply = oracle_adapter.invoke(cursor, "q", "qa", authorized=True)
+        self.assertEqual(cursor.execute.call_args_list[0].kwargs["prompt"], "q")
+        self.assertFalse(reply["verified"])
+        self.assertEqual(reply["calls"], [])
+        self.assertFalse(oracle_adapter.history(cursor, "qa", None)["verified"])
+
+
+if __name__ == "__main__":
+    unittest.main()

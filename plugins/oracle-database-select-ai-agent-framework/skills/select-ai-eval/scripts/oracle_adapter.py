@@ -1,0 +1,82 @@
+"""Oracle DB-API adapter. The application owns its session and its permissions."""
+import json
+import re
+
+
+def identifier(value):
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_$#]{0,127}", value):
+        raise ValueError("Use a simple Oracle identifier")
+    return value.upper()
+
+
+def read_value(value):
+    return value.read() if hasattr(value, "read") else value
+
+
+def catalog(cursor):
+    """Read only names and status. Do not export prompts or profile attributes."""
+    tables = {
+        "profiles": ("user_cloud_ai_profiles", "profile_name"),
+        "teams": ("user_ai_agent_teams", "agent_team_name"),
+        "agents": ("user_ai_agents", "agent_name"),
+        "tasks": ("user_ai_agent_tasks", "task_name"),
+        "tools": ("user_ai_agent_tools", "tool_name"),
+    }
+    result = {}
+    for key, (view, column) in tables.items():
+        cursor.execute(f"select {column},status from {view} order by 1")
+        result[key] = cursor.fetchall()
+    return result
+
+
+def graphs(cursor):
+    cursor.execute("select object_name,status from user_objects "
+                   "where object_type='PROPERTY GRAPH' order by object_name")
+    return cursor.fetchall()
+
+
+def history(cursor, team, execution, *, owner=None):
+    """Read DBA history only for an explicitly scoped, authorized cross-schema operator."""
+    if not execution:
+        return {"verified": False, "calls": []}
+    view = "dba" if owner else "user"
+    scope = " and t.team_owner=:owner" if owner else ""
+    params = {"team": identifier(team), "execution": execution}
+    if owner:
+        params["owner"] = identifier(owner)
+    cursor.execute(f"""select t.state,h.tool_name from {view}_ai_agent_team_history t
+        left join {view}_ai_agent_tool_history h on t.team_exec_id=h.team_exec_id
+        where t.team_name=:team and t.team_exec_id=:execution{scope} order by h.start_date""", params)
+    rows = cursor.fetchall()
+    return dict(verified=bool(rows) and all(r[0] == "SUCCEEDED" for r in rows),
+                calls=[r[1] for r in rows if r[1]])
+
+
+def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None):
+    """Use an existing project ASK(question, thread, consent, team) or native RUN_TEAM."""
+    if authorized is not True or not question.strip():
+        raise ValueError("An authorized scope and a nonempty question are required")
+    import oracledb
+    team = identifier(team)
+    if wrapper:
+        parts = wrapper.split(".")
+        if len(parts) not in (2, 3):
+            raise ValueError("Expected [schema.]package.function")
+        fn = ".".join(identifier(v) for v in parts)
+        answer = json.loads(read_value(cursor.callfunc(fn, oracledb.DB_TYPE_CLOB,
+                                                       [question, None, "Y", team])))
+        if answer.get("team") and answer["team"] != team:
+            raise ValueError("Unexpected team")
+        if answer.get("executionId") and answer.get("team") != team:
+            raise ValueError("Execution without expected team")
+    else:
+        if owner:
+            raise ValueError("Use the owning schema for direct RUN_TEAM")
+        output = cursor.var(oracledb.DB_TYPE_CLOB)
+        execution = cursor.var(str, size=256)
+        cursor.execute("""begin :output := dbms_cloud_ai_agent.run_team(
+             team_name=>:team,user_prompt=>:prompt,team_exec_id=>:execution); end;""",
+             output=output, team=team, prompt=question, execution=execution)
+        answer = dict(team=team, executionId=execution.getvalue(), text=read_value(output.getvalue()))
+    answer.update(history(cursor, team, answer.get("executionId"), owner=owner))
+    return answer

@@ -1,0 +1,9 @@
+{
+  "arm": "A",
+  "case": 1,
+  "verified": true,
+  "route": "example",
+  "execution_hash": "2eaa92287c2660aaa659075d906eaa44ee72c510cff6f21bec32756f1196ae89",
+  "state": "supported",
+  "ms": 20
+}

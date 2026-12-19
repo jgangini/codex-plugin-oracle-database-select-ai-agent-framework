@@ -1,0 +1,1 @@
+El archivo `assets/icon.svg` procede de [Lucide, database](https://github.com/lucide-icons/lucide/blob/1ef60af944de207e0d5176905a0759ba12e6ee8d/icons/database.svg). Se distribuye sin modificaciones y conserva la [licencia de Lucide](assets/lucide-LICENSE.txt). La ilustración de portada se generó para este proyecto.

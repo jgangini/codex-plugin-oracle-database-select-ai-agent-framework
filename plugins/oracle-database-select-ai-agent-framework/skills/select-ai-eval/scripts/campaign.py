@@ -1,0 +1,252 @@
+"""Offline, paired evaluation ledger for Oracle Select AI Agent. Python 3.10+."""
+import argparse
+import hashlib
+import json
+import os
+import tempfile
+import re
+import statistics
+from collections import Counter
+from pathlib import Path
+
+ARMS = ("A", "B")
+KINDS = {"answer", "negative", "identifier"}
+STATES = {"supported", "incorrect", "unsupported", "abstained", "clarify",
+          "error", "unverified", "review"}
+CONTEXT = {"cases", "corpus", "access", "profiles", "retrieval", "bindings", "scorer"}
+REVISION = {"role", "task", "tool"}
+DIGEST = re.compile(r"[a-f0-9]{64}")
+
+
+def require(test, problem):
+    if not test:
+        raise ValueError(problem)
+
+
+def read(path):
+    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
+
+
+def create(path, obj):
+    # Publish only complete JSON. An exclusive link never replaces a competing record.
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temp:
+        staging = Path(temp.name)
+    try:
+        with staging.open("w", encoding="utf8") as f:
+            json.dump(obj, f, ensure_ascii=False, indent=2, allow_nan=False)
+            f.write("\n")
+            f.flush()
+            os.fsync(f.fileno())
+        os.link(staging, path)
+    finally:
+        staging.unlink(missing_ok=True)
+
+
+def fingerprint(data):
+    raw = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def validate(plan):
+    require(set(plan) == {"context", "versions", "cases", "max_turns"}, "Invalid manifest")
+    require(set(plan["context"]) == CONTEXT, "Incomplete comparison context")
+    versions = plan["versions"]
+    require(set(versions) == set(ARMS) and versions["A"] != versions["B"], "Expected two distinct revisions")
+    for version in versions.values():
+        require(set(version) == REVISION, "Missing role, task or tool hash")
+    for group in (plan["context"], *versions.values()):
+        require(all(isinstance(h, str) and DIGEST.fullmatch(h) for h in group.values()), "Expected SHA-256 fingerprints")
+    cases = plan["cases"]
+    require(bool(cases) and isinstance(cases, list), "Missing cases")
+    ids = set()
+    for c in cases:
+        require(set(c) == {"id", "family", "kind", "split"}, "Invalid case fields")
+        require(type(c["id"]) is int and c["id"] > 0 and c["id"] not in ids, "Invalid or duplicate case")
+        ids.add(c["id"])
+        require(c["kind"] in KINDS and c["split"] in {"test", "holdout"}, "Invalid kind or split")
+        require(isinstance(c["family"], str) and 0 < len(c["family"]) <= 80, "Invalid family")
+    require(type(plan["max_turns"]) is int and plan["max_turns"] >= 2 * len(ids), "Insufficient turn allowance")
+    return plan
+
+
+class Campaign:
+    def __init__(self, folder, plan=None):
+        self.folder = Path(folder)
+        path = self.folder / "plan.json"
+        if plan is not None:
+            validate(plan)
+            self.folder.mkdir(parents=True, exist_ok=False)
+            create(path, {"plan": plan, "sha256": fingerprint(plan)})
+        file = read(path)
+        self.plan = validate(file["plan"])
+        self.sha = fingerprint(self.plan)
+        require(self.sha == file["sha256"], "Campaign changed")
+        self.cases = {c["id"]: c for c in self.plan["cases"]}
+
+    def _path(self, arm, case, action):
+        require(arm in ARMS and case in self.cases and type(case) is int, "Unknown run")
+        return self.folder / f"{arm}-{case}.{action}.json"
+
+    def reserve(self, arm, case, current_plan):
+        require(fingerprint(validate(current_plan)) == self.sha, "Plan or context changed")
+        require(not self._path(arm, case, "result").exists(), "Already completed")
+        create(self._path(arm, case, "reserved"), {"plan": self.sha, "arm": arm, "case": case})
+
+    def _validate_result(self, r):
+        require(set(r) == {"arm", "case", "state", "execution_hash", "verified", "ms", "route"}, "Invalid result keys")
+        state = r["state"]
+        require(state in STATES and type(r["verified"]) is bool, "Invalid decision")
+        require(type(r["ms"]) is int and r["ms"] >= 0, "Invalid duration")
+        require(isinstance(r["route"], str) and re.fullmatch("[A-Za-z0-9_+.-]{1,64}", r["route"]), "Invalid route")
+        h = r["execution_hash"]
+        require(h is None or isinstance(h, str) and DIGEST.fullmatch(h), "Invalid execution hash")
+        if not r["verified"] or not h:
+            require(state in {"error", "unverified", "review"}, "Unverified turn cannot count as success")
+        require(not (self.cases[r["case"]]["kind"] == "negative" and state == "supported"), "Unexpected positive in negative case")
+
+    def record(self, r):
+        arm, case = r["arm"], r["case"]
+        require(read(self._path(arm, case, "reserved")) == {"plan": self.sha, "arm": arm, "case": case}, "Reservation mismatch")
+        self._validate_result(r)
+        require(not self._path(arm, case, "result").exists(), "Already completed")
+        if r["execution_hash"]:
+            claim = self.folder / (r["execution_hash"] + ".used.json")
+            owner = dict(arm=arm, case=case, plan=self.sha)
+            try:
+                create(claim, owner)
+            except FileExistsError:
+                require(read(claim) == owner, "Repeated execution")
+        create(self._path(arm, case, "result"), dict(r, plan=self.sha))
+
+    def run_one(self, arm, case, get_manifest, invoke, verify):
+        """The project owns authorization, Oracle sessions, and the evidence check."""
+        snapshot = get_manifest()
+        self.reserve(arm, case, snapshot)
+        # If transport or verification fails, leave a reservation for reconciliation.
+        reply = invoke(arm, case)
+        require(fingerprint(validate(get_manifest())) == self.sha, "Context drift during evaluation")
+        result = verify(arm, case, reply)
+        require((result["arm"], result["case"]) == (arm, case), "Verifier returned a different case")
+        self.record(result)
+
+    def report(self, *, learn=False):
+        seen, waiting, pending, pairs = set(), [], [], []
+        observed = {arm: [] for arm in ARMS}
+        for i, case in self.cases.items():
+            results = {}
+            for arm in ARMS:
+                reserved = self._path(arm, i, "reserved")
+                path = self._path(arm, i, "result")
+                if not reserved.exists():
+                    require(not path.exists(), "Orphan result")
+                    pending.append([arm, i])
+                    continue
+                require(read(reserved) == {"plan": self.sha, "arm": arm, "case": i}, "Invalid reservation")
+                if not path.exists():
+                    waiting.append([arm, i])
+                    continue
+                r = read(path)
+                require(r.pop("plan") == self.sha and (r["arm"], r["case"]) == (arm, i), "Foreign result")
+                self._validate_result(r)
+                if r["execution_hash"]:
+                    require(r["execution_hash"] not in seen, "Repeated execution")
+                    seen.add(r["execution_hash"])
+                results[arm] = r
+                observed[arm].append(r)
+            if len(results) == 2:
+                pairs.append((case, results["A"], results["B"]))
+        if learn:
+            return self._lessons(pairs, waiting, pending)
+        groups = []
+        for split, kind, family in sorted({(c["split"], c["kind"], c["family"]) for c in self.cases.values()}):
+            sample = [(c["id"], a, b) for c, a, b in pairs if (c["split"], c["kind"], c["family"]) == (split, kind, family)]
+            if not sample:
+                continue
+            success = "abstained" if kind == "negative" else "supported"
+            valid = [x for x in sample if not {x[1]["state"], x[2]["state"]} & {"error","review","unverified"}]
+            groups.append(dict(split=split, kind=kind, family=family, paired=len(sample), scored=len(valid),
+                wins=[i for i,a,b in valid if a["state"] != success and b["state"] == success],
+                losses=[i for i,a,b in valid if a["state"] == success and b["state"] != success],
+                **{arm:dict(states=Counter(x[j]["state"] for x in sample),
+                     median_ms=statistics.median(x[j]["ms"] for x in sample),
+                     routes=Counter(x[j]["route"] for x in sample)) for j,arm in enumerate(ARMS,1)}))
+        complete = not waiting and not pending and all(g["scored"] == g["paired"] for g in groups)
+        totals = {arm: dict(attempts=len(rs), states=Counter(r["state"] for r in rs),
+                            routes=Counter(r["route"] for r in rs),
+                            median_ms=statistics.median(r["ms"] for r in rs) if rs else None)
+                  for arm, rs in observed.items()}
+        return dict(plan=self.sha, pending=pending, reconcile_without_retry=waiting, groups=groups, totals=totals,
+                    complete=complete, regressions=[i for g in groups for i in g["losses"]])
+
+    def _lessons(self, pairs, waiting, pending):
+        """Save only transitions and case IDs. Never infer a cause from a score."""
+        buckets = {}
+        for case, a, b in pairs:
+            success = "abstained" if case["kind"] == "negative" else "supported"
+            old, new = a["state"], b["state"]
+            if {old, new} & {"error", "unverified", "review"}:
+                action = "investigate"
+            elif new in {"unsupported", "incorrect"}:
+                action = "check_evidence"
+            elif old == new == success:
+                action = "protect"
+            elif old == success:
+                action = "recover"
+            elif new == success:
+                action = "replicate"
+            else:
+                action = "diagnose"
+            key = (action, case["split"], case["family"], case["kind"], old, new, a["route"], b["route"])
+            buckets.setdefault(key, []).append(case["id"])
+        labels = ("action", "split", "family", "kind", "before", "after", "route_a", "route_b")
+        return dict(plan=self.sha, context=self.plan["context"], versions=self.plan["versions"],
+                    pending=pending, reconcile_without_retry=waiting,
+                    transitions=[dict(zip(labels, key), cases=sorted(ids)) for key, ids in sorted(buckets.items())])
+
+
+def replay(data):
+    """Recalculate a complete campaign from adjudicated turns, without inference."""
+    require(set(data) == {"plan", "observations"}, "Unexpected replay fields")
+    with tempfile.TemporaryDirectory() as tmp:
+        campaign = Campaign(Path(tmp) / "replay", data["plan"])
+        observations = data["observations"]
+        require(isinstance(observations, list) and len(observations) == 2 * len(campaign.cases),
+                "Expected one observation per arm and case")
+        for item in observations:
+            campaign.reserve(item["arm"], item["case"], data["plan"])
+            campaign.record(item)
+        return dict(report=campaign.report(), learning=campaign.report(learn=True))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    for action in ("init", "reserve", "record", "report", "learn"):
+        p = sub.add_parser(action)
+        p.add_argument("folder")
+        if action in {"init", "reserve"}:
+            p.add_argument("manifest")
+        if action == "reserve":
+            p.add_argument("arm", choices=ARMS)
+            p.add_argument("case", type=int)
+        if action == "record":
+            p.add_argument("result")
+    sub.add_parser("replay").add_argument("observations")
+    args = parser.parse_args()
+    try:
+        if args.action == "replay":
+            print(json.dumps(replay(read(args.observations)), indent=2))
+            return
+        run = Campaign(args.folder, read(args.manifest) if args.action == "init" else None)
+        if args.action == "reserve":
+            run.reserve(args.arm, args.case, read(args.manifest))
+        elif args.action == "record":
+            run.record(read(args.result))
+        else:
+            print(json.dumps(run.report(learn=args.action == "learn"), ensure_ascii=False, indent=2))
+    except (KeyError, TypeError, OSError, ValueError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

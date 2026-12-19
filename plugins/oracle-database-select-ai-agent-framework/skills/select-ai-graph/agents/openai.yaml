@@ -1,0 +1,7 @@
+interface:
+  display_name: "Verificar grafos de Oracle"
+  short_description: "Revisa la selección de documentos y las citas del grafo."
+  icon_small: "../../assets/icon.svg"
+  icon_large: "../../assets/logo.png"
+  brand_color: "#C74634"
+  default_prompt: "Usa $select-ai-graph para contrastar los documentos elegidos por el agente con los grafos autorizados."

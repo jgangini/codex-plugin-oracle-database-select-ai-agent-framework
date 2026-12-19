@@ -1,0 +1,7 @@
+interface:
+  display_name: "Evaluar Select AI Agent"
+  short_description: "Compara dos versiones sobre las mismas preguntas."
+  icon_small: "../../assets/icon.svg"
+  icon_large: "../../assets/logo.png"
+  brand_color: "#C74634"
+  default_prompt: "Usa $select-ai-eval para evaluar dos versiones del equipo con los documentos y preguntas locales."
