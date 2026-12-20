@@ -1,6 +1,6 @@
 {
   "name": "oracle-database-select-ai-agent-framework",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Inspect and evaluate Oracle Database Select AI agents, prepare MCP team sharing and test access isolation and document selection.",
   "author": {
     "name": "Joel Gangini",

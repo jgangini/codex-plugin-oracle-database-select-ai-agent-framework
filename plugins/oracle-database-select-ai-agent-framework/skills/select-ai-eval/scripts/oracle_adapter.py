@@ -48,22 +48,29 @@ def history(cursor, team, execution, *, owner=None, expected_tools=None):
     return _history(cursor, team, execution, owner, _allowed_tools(expected_tools))
 
 
+def _elapsed_ms(start, end):
+    if start is None or end is None or end < start:
+        return None
+    return round((end - start).total_seconds() * 1000)
+
+
 def _history(cursor, team, execution, owner, expected_tools):
     if not execution:
-        return {"verified": False, "calls": []}
+        return {"verified": False, "calls": [], "tool_calls": []}
     view = "dba" if owner else "user"
     scope = " and t.team_owner=:owner" if owner else ""
     params = {"team": identifier(team), "execution": execution}
     if owner:
         params["owner"] = identifier(owner)
-    cursor.execute(f"""select t.state,h.tool_name from {view}_ai_agent_team_history t
+    cursor.execute(f"""select t.state,h.tool_name,h.start_date,h.end_date from {view}_ai_agent_team_history t
         left join {view}_ai_agent_tool_history h on t.team_exec_id=h.team_exec_id
         where t.team_name=:team and t.team_exec_id=:execution{scope} order by h.start_date""", params)
     rows = cursor.fetchall()
-    verified = bool(rows) and all(state == "SUCCEEDED" for state, _ in rows)
+    verified = bool(rows) and all(state == "SUCCEEDED" for state, *_ in rows)
     if expected_tools is not None:
-        verified = verified and all(name in expected_tools for _, name in rows)
-    return dict(verified=verified, calls=[name for _, name in rows if name])
+        verified = verified and all(name in expected_tools for _, name, *_ in rows)
+    calls = [dict(name=name, ms=_elapsed_ms(start, end)) for _, name, start, end in rows if name]
+    return dict(verified=verified, calls=[call["name"] for call in calls], tool_calls=calls)
 
 
 def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None, expected_tools=None):

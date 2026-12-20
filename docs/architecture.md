@@ -40,3 +40,7 @@ El evaluador utiliza un directorio local compartido entre los trabajadores de la
 Los textos del corpus y los resultados del modelo se tratan como datos. Los nombres de funciones, equipos y perfiles los controla el operador. Mantén los archivos privados, las huellas y el historial fuera del repositorio público. Si cambia el corpus, los permisos, la recuperación o la rúbrica, abre una campaña nueva.
 
 Consulta el [contrato de integración](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/adaptador.md) y la [referencia de Oracle para DBMS_CLOUD_AI_AGENT](https://docs.oracle.com/en-us/iaas/autonomous-database-serverless/doc/dbms-cloud-ai-agent-package.html).
+
+## Continuidad del ensayo
+
+El coordinador del proyecto detiene los trabajadores antes de recuperar una campaña. El registro verifica el plan y solicita evidencia de las reservas abiertas al adaptador del proyecto. Solo devuelve trabajo pendiente cuando ya no queda ninguna reserva incierta. El adaptador de Oracle obtiene las marcas de inicio y fin de cada llamada. El informe agrupa las duraciones por herramienta y mantiene separado el tiempo total del turno. La recuperación no requiere enviar de nuevo preguntas ni pasajes.

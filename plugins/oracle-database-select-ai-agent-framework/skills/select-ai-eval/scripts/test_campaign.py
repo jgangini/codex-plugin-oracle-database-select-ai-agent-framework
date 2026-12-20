@@ -28,6 +28,52 @@ class Checks(unittest.TestCase):
     def finish(self, arm, case, status):
         self.lab.run_one(arm, case, manifest, lambda a,i: status, verdict)
 
+    def test_resume_does_not_invoke_or_repeat(self):
+        self.finish("A", 1, "supported")
+        self.lab.reserve("B", 1, manifest())
+        seen = []
+        def reconcile(arm, case):
+            seen.append((arm, case))
+            return dict(verdict(arm, case, "error"), ms=None, verified=True,
+                        execution_hash=fingerprint([arm, case]), tool_calls=[dict(name="READ", ms=107)])
+        pending = self.lab.resume(manifest, reconcile)
+        self.assertEqual(pending, [["A", 2], ["B", 2]])
+        self.assertEqual(self.lab.resume(manifest, reconcile), pending)
+        self.assertEqual(seen, [("B", 1)])
+        with self.assertRaises(ValueError):
+            self.lab.reserve("B", 1, manifest())
+        totals = self.lab.report()["totals"]["B"]
+        self.assertIsNone(totals["median_ms"])
+        self.assertEqual(totals["states"], {"error": 1})
+        self.assertEqual(totals["tools"]["READ"]["median_ms"], 107)
+
+    def test_resume_rejects_unknown_foreign_and_drift(self):
+        self.lab.reserve("A", 1, manifest())
+        def drift(a, i):
+            plan["context"]["access"] = fingerprint("new")
+            return verdict(a, i, "supported")
+        for reconcile in (lambda a, i: None, lambda a, i: verdict("B", i, "supported"),
+                          lambda a, i: verdict(a, i, "error"), drift):
+            plan = manifest()
+            with self.assertRaises(ValueError):
+                self.lab.resume(lambda: plan, reconcile)
+            self.assertEqual(self.lab.report()["reconcile_without_retry"], [["A", 1]])
+
+    def test_tool_latency_replay(self):
+        results = [verdict(a, i, "supported" if i == 1 else "abstained") for i in (1, 2) for a in "AB"]
+        results[0]["tool_calls"] = [dict(name="READ", ms=t) for t in (0, 250, None, 5)]
+        results[1]["tool_calls"] = [dict(name="QUERY", ms=None)]
+        report = replay(dict(plan=manifest(), observations=results))["report"]
+        self.assertEqual(report["totals"]["A"]["tools"]["READ"],
+                         dict(calls=4, measured=3, median_ms=5, p95_ms=250))
+        self.assertIsNone(report["totals"]["B"]["tools"]["QUERY"]["p95_ms"])
+        self.assertNotIn("QUERY", report["totals"]["A"]["tools"])
+        for bad in (dict(name="READ", ms=-1), dict(name="READ", ms=True),
+                    dict(name="READ", ms=1, payload="private"), dict(name="", ms=1)):
+            results[0]["tool_calls"] = [bad]
+            with self.assertRaises(ValueError):
+                replay(dict(plan=manifest(), observations=results))
+
     def test_pairs(self):
         for i, a, b in [(1,"supported","clarify"), (2,"unsupported","abstained")]:
             self.finish("A", i, a)

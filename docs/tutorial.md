@@ -60,6 +60,12 @@ $partial.report.groups | Select-Object family, kind, split, paired, scored, comp
 
 En el grupo negativo verás el caso 2 en `at_risk` y ninguna pérdida confirmada en `losses`. Hay un par registrado y cero pares puntuables. Cuando `scored` es cero, deja el porcentaje sin calcular. Revisa el historial y la ruta antes de retocar las instrucciones. Si ambos turnos pueden puntuarse y B pasa de acertar a pedir aclaración, el ID queda en `losses`. Para un control negativo el acierto esperado es `abstained`.
 
+## Cómo retomar una comparación
+
+Si la conexión cae después de reservar un turno, detén los trabajadores y conserva la carpeta del ensayo. Consulta `report`. En `reconcile_without_retry` verás los turnos que pudieron llegar al proveedor. En `pending` verás los que aún no empezaron. Integra el [ejemplo de conciliación](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/adaptador.md#recuperar-un-turno-interrumpido) y reabre la misma campaña. Si falta una respuesta, una llamada verificada sigue siendo útil para el diagnóstico, pero no acredita un acierto.
+
+Para saber dónde se concentra la espera, guarda `tool_calls` y revisa `totals` por variante. Si una herramienta registra diez llamadas y solo ocho duraciones, la mediana y el percentil 95 se calculan con esas ocho. Revisa también cuántas preguntas se resolvieron. Una respuesta rápida sin evidencia podría indicar que el agente omitió la búsqueda.
+
 ## Pasar de la muestra a Oracle
 
 Pide a Codex que use `$select-ai-bootstrap` en tu proyecto y sigue la [guía de conexión](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-bootstrap/references/conexion.md). Desde la misma sesión de PowerShell, abre el directorio del proyecto preparado. El valor de `$skill` conserva la ruta absoluta al evaluador. Coteja los recuentos y las huellas con el corpus de desarrollo.

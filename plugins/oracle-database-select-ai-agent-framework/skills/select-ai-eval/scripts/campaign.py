@@ -92,11 +92,24 @@ class Campaign:
         require(not self._path(arm, case, "result").exists(), "Already completed")
         create(self._path(arm, case, "reserved"), {"plan": self.sha, "arm": arm, "case": case})
 
+    @staticmethod
+    def _validate_tools(r):
+        calls = r.get("tool_calls", [])
+        require(isinstance(calls, list), "Invalid tool calls")
+        for call in calls:
+            require(isinstance(call, dict) and set(call) == {"name", "ms"} and
+                    isinstance(call["name"], str) and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_$#]{0,127}", call["name"]) and
+                    (call["ms"] is None or type(call["ms"]) is int and call["ms"] >= 0),
+                    "Invalid tool measurement")
+        require(not calls or r["execution_hash"], "Tool history requires an execution")
+
     def _validate_result(self, r):
-        require(set(r) == {"arm", "case", "state", "execution_hash", "verified", "ms", "route"}, "Invalid result keys")
+        require(set(r) - {"tool_calls"} == {"arm", "case", "state", "execution_hash", "verified", "ms", "route"}, "Invalid result keys")
         state = r["state"]
         require(state in STATES and type(r["verified"]) is bool, "Invalid decision")
-        require(type(r["ms"]) is int and r["ms"] >= 0, "Invalid duration")
+        require((r["ms"] is None and state in UNSCORED) or
+                (type(r["ms"]) is int and r["ms"] >= 0), "Invalid duration")
+        self._validate_tools(r)
         require(isinstance(r["route"], str) and re.fullmatch("[A-Za-z0-9_+.-]{1,64}", r["route"]), "Invalid route")
         h = r["execution_hash"]
         require(h is None or isinstance(h, str) and DIGEST.fullmatch(h), "Invalid execution hash")
@@ -137,6 +150,25 @@ class Campaign:
         require((result["arm"], result["case"]) == (arm, case), "Verifier returned a different case")
         self.record(result)
 
+    def resume(self, get_manifest, reconcile):
+        """Reconcile interrupted turns without inference. Return only unreserved pairs."""
+        def check():
+            require(fingerprint(validate(get_manifest())) == self.sha, "Context drift during recovery")
+
+        check()
+        for arm, case in self._observations()[2]:
+            result = reconcile(arm, case)
+            if result is None:
+                continue
+            require((result["arm"], result["case"]) == (arm, case), "Foreign reconciliation")
+            require(result.get("execution_hash"), "Missing execution for recovery")
+            check()
+            self.record(result)
+        check()
+        _, _, waiting, pending = self._observations()
+        require(not waiting, "Unresolved reservations, reconcile without retry")
+        return pending
+
     def _observations(self):
         waiting, pending, pairs = [], [], []
         observed = {arm: [] for arm in ARMS}
@@ -165,9 +197,23 @@ class Campaign:
 
     @staticmethod
     def _summary(records):
-        return dict(states=Counter(r["state"] for r in records),
-                    routes=Counter(r["route"] for r in records),
-                    median_ms=statistics.median(r["ms"] for r in records) if records else None)
+        times = [r["ms"] for r in records if r["ms"] is not None]
+        summary = dict(states=Counter(r["state"] for r in records),
+                       routes=Counter(r["route"] for r in records),
+                       median_ms=statistics.median(times) if times else None)
+        if any("tool_calls" in r for r in records):
+            samples = defaultdict(list)
+            for r in records:
+                for call in r.get("tool_calls", []):
+                    samples[call["name"]].append(call["ms"])
+            summary["tools"] = {}
+            for name, values in samples.items():
+                measured = sorted(ms for ms in values if ms is not None)
+                n = len(measured)
+                summary["tools"][name] = dict(calls=len(values), measured=n,
+                    median_ms=statistics.median(measured) if n else None,
+                    p95_ms=measured[(95 * n - 1) // 100] if n else None)
+        return summary
 
     def _groups(self, pairs):
         buckets = defaultdict(list)

@@ -14,6 +14,8 @@ El paquete incluye un manifiesto estándar y otro para clientes locales que requ
 
 Las pruebas locales de MCP generan SQL sin conectarse a Oracle. Comprueban los dos contratos de entrada, las operaciones por usuario, la separación de permisos y los errores de verificación. El ensayo de aislamiento distingue una respuesta de cero documentos de una denegación o un servicio indisponible. Comprueba también la retirada con el mismo acceso autenticado. Para una verificación real sigue el [procedimiento de MCP](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md) en un entorno de prueba autorizado.
 
+Las pruebas de interrupción verifican que una segunda reanudación omite los turnos conciliados y conserva las reservas dudosas. Rechazan cambios de contexto, resultados ajenos y métricas con datos adicionales. Las pruebas de tiempos distinguen cero, valores desconocidos y mediciones repetidas de una misma herramienta. La reproducción sigue admitiendo registros anteriores sin tiempos por llamada.
+
 ## Separación de responsabilidades
 
 El evaluador debe funcionar sin importar el adaptador Oracle ni la configuración del proyecto. A su vez, el adaptador recibe una sesión existente y permanece independiente de la configuración. Las tres reglas locales de Sentrux comprueban estas dependencias. Para comprobar el comportamiento sin una base de datos, ejecuta el ensayo de [reproducción local](tutorial.md#cómo-se-lee-una-comparación-completa).

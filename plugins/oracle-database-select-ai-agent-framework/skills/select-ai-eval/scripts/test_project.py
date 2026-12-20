@@ -121,10 +121,24 @@ class OracleSession(unittest.TestCase):
                                   wrapper="app.ask", owner="unknown.schema")
         self.assertFalse(cursor.mock_calls)
 
+    def test_history_tool_times(self):
+        from datetime import datetime, timedelta
+        cursor = Mock()
+        start = datetime(2026, 1, 1)
+        cursor.fetchall.return_value = [
+            ("SUCCEEDED", "READ", start, start + timedelta(milliseconds=32)),
+            ("SUCCEEDED", "READ", start, None),
+            ("SUCCEEDED", "QUERY", start, start - timedelta(seconds=1))]
+        output = oracle_adapter.history(cursor, "qa", "run", expected_tools=["READ", "QUERY"])
+        self.assertEqual(output["calls"], ["READ", "READ", "QUERY"])
+        self.assertEqual(output["tool_calls"], [dict(name="READ", ms=32),
+                                               dict(name="READ", ms=None), dict(name="QUERY", ms=None)])
+        self.assertIn("h.end_date", cursor.execute.call_args.args[0])
+
     def test_verified_wrapper(self):
         cursor = Mock()
         cursor.callfunc.return_value = '{"team":"QA","executionId":"example"}'
-        cursor.fetchall.return_value = [("SUCCEEDED", "READER")]
+        cursor.fetchall.return_value = [("SUCCEEDED", "READER", None, None)]
         reply = oracle_adapter.invoke(cursor, "q", "qa", authorized=True,
                                       wrapper="app.ask", owner="local")
         self.assertEqual(cursor.callfunc.call_args.args[-1], ["q", None, "Y", "QA"])
@@ -146,10 +160,10 @@ class OracleSession(unittest.TestCase):
         for tools, expected in [([None], False), (["OTHER"], False),
                                 (["READER", "OTHER"], False), (["READER", None], False),
                                 (["READER"], True)]:
-            cursor.fetchall.return_value = [("SUCCEEDED", tool) for tool in tools]
+            cursor.fetchall.return_value = [("SUCCEEDED", tool, None, None) for tool in tools]
             result = oracle_adapter.invoke(cursor, "q", "QA", expected_tools=["reader"], **args)
             self.assertIs(result["verified"], expected)
-        cursor.fetchall.return_value = [("SUCCEEDED", None)]
+        cursor.fetchall.return_value = [("SUCCEEDED", None, None, None)]
         self.assertTrue(oracle_adapter.invoke(cursor, "q", "QA", **args)["verified"])
 
     def test_history_requires_exact_tools_even_during_reconciliation(self):
@@ -158,7 +172,7 @@ class OracleSession(unittest.TestCase):
             with self.assertRaises(ValueError):
                 oracle_adapter.history(cursor, "qa", "example", expected_tools=invalid)
         self.assertFalse(cursor.mock_calls)
-        cursor.fetchall.return_value = [("SUCCEEDED", "READ")]
+        cursor.fetchall.return_value = [("SUCCEEDED", "READ", None, None)]
         for tools, expected in [({"read"}, True), (["READ_CASE"], False)]:
             result = oracle_adapter.history(cursor, "qa", "example", expected_tools=tools)
             self.assertIs(result["verified"], expected)
@@ -169,7 +183,7 @@ class OracleSession(unittest.TestCase):
         output.getvalue.return_value = "answer"
         execution.getvalue.return_value = "example"
         cursor.var.side_effect = [output, execution]
-        cursor.fetchall.return_value = [("FAILED", None)]
+        cursor.fetchall.return_value = [("FAILED", None, None, None)]
         reply = oracle_adapter.invoke(cursor, "q", "qa", authorized=True)
         self.assertEqual(cursor.execute.call_args_list[0].kwargs["prompt"], "q")
         self.assertFalse(reply["verified"])
