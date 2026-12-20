@@ -44,3 +44,11 @@ Consulta el [contrato de integración](../plugins/oracle-database-select-ai-agen
 ## Continuidad del ensayo
 
 El coordinador del proyecto detiene los trabajadores antes de recuperar una campaña. El registro verifica el plan y solicita evidencia de las reservas abiertas al adaptador del proyecto. Solo devuelve trabajo pendiente cuando ya no queda ninguna reserva incierta. El adaptador de Oracle obtiene las marcas de inicio y fin de cada llamada. El informe agrupa las duraciones por herramienta y mantiene separado el tiempo total del turno. La recuperación no requiere enviar de nuevo preguntas ni pasajes.
+
+## Ciclo de evaluación en desarrollo
+
+El proyecto fija el acceso, el perfil y la recuperación. El plugin verifica los archivos Markdown y crea equipos secuenciales temporales en una sesión del propietario. Al comparar roles, ambos equipos pueden compartir las mismas herramientas verificadas. La retirada comprueba una marca de propiedad y respeta los recursos prestados. Una interrupción del proceso exige revisar el inventario en Oracle antes de continuar.
+
+El [ejecutor](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/workflow.md) reserva cada turno, alterna las variantes y verifica las huellas antes y después de invocar. Cada repetición tiene un registro independiente. El proyecto verifica la respuesta y sus fuentes. El historial de Oracle permite identificar fallos y conciliar ejecuciones pendientes. Los informes conservan identificadores, huellas y métricas. Guarda tanto las revisiones como las evidencias en el entorno privado.
+
+El piloto protege los aciertos y las llamadas verificadas. La fase completa incluye los casos reservados y necesita presupuesto y autorización. La decisión de desplegar sigue en manos del responsable del proyecto.

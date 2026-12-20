@@ -1,7 +1,7 @@
 {
   "name": "oracle-database-select-ai-agent-framework",
-  "version": "0.3.0",
-  "description": "Inspect and evaluate Oracle Database Select AI agents, prepare MCP team sharing and test access isolation and document selection.",
+  "version": "0.4.0",
+  "description": "Version Oracle Select AI instructions, isolate test teams, diagnose tool failures and run bounded, repeatable A/B evaluations.",
   "author": {
     "name": "Joel Gangini",
     "url": "https://github.com/jgangini"
@@ -14,15 +14,21 @@
     "./skills/select-ai-graph/",
     "./skills/select-ai-eval/",
     "./skills/select-ai-improve/",
-    "./skills/select-ai-mcp/"
+    "./skills/select-ai-mcp/",
+    "./skills/select-ai-campaign/",
+    "./skills/select-ai-diagnostics/",
+    "./skills/select-ai-learning/",
+    "./skills/select-ai-prompts/",
+    "./skills/select-ai-sandbox/",
+    "./skills/select-ai-stability/"
   ],
   "interface": {
     "displayName": "Oracle Database Select AI Agent Framework",
     "shortDescription": "Evalúa agentes de Oracle",
-    "longDescription": "Prepara proyectos privados, inspecciona equipos y grafos, compara respuestas con el historial de Oracle y genera pasos de acceso por MCP con pruebas de aislamiento y revocación.",
+    "longDescription": "Versiona instrucciones en Markdown, crea equipos de prueba en Oracle, diagnostica fallos y compara resultados en campañas con presupuesto, controles y repeticiones.",
     "defaultPrompt": [
       "Usa $select-ai-bootstrap para preparar el proyecto, comprobar la conexión y configurar un equipo mínimo si hace falta.",
-      "Usa $select-ai-eval para evaluar dos versiones del equipo con los documentos y preguntas locales.",
+      "Usa $select-ai-campaign para probar primero los errores de la campaña anterior y verificar si conviene ampliar la comparación.",
       "Usa $select-ai-mcp para preparar el acceso al equipo y verificar los permisos de cada usuario."
     ],
     "brandColor": "#C74634",

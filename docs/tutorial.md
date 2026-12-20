@@ -66,6 +66,18 @@ Si la conexión cae después de reservar un turno, detén los trabajadores y con
 
 Para saber dónde se concentra la espera, guarda `tool_calls` y revisa `totals` por variante. Si una herramienta registra diez llamadas y solo ocho duraciones, la mediana y el percentil 95 se calculan con esas ocho. Revisa también cuántas preguntas se resolvieron. Una respuesta rápida sin evidencia podría indicar que el agente omitió la búsqueda.
 
+## Elegir la próxima prueba
+
+En la misma consola, genera una lección con las observaciones de muestra.
+
+```powershell
+$lesson = Join-Path $work "leccion.json"
+python -B "$skill/scripts/learning.py" "$skill/references/ensayo-ejemplo.json" "$lesson"
+(Get-Content $lesson -Raw | ConvertFrom-Json).checks
+```
+
+El caso 1 aparece en `gains`. El ejemplo carece del detalle de las llamadas. Por eso `invocations` es falso y el programa impide ampliar la prueba. Para evaluar estabilidad también necesitas al menos dos repeticiones con ejecuciones independientes. Si repites el ejercicio, elige un nuevo nombre de salida para conservar el registro anterior.
+
 ## Pasar de la muestra a Oracle
 
 Pide a Codex que use `$select-ai-bootstrap` en tu proyecto y sigue la [guía de conexión](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-bootstrap/references/conexion.md). Desde la misma sesión de PowerShell, abre el directorio del proyecto preparado. El valor de `$skill` conserva la ruta absoluta al evaluador. Coteja los recuentos y las huellas con el corpus de desarrollo.
@@ -77,3 +89,5 @@ python -B "$skill/scripts/project.py" doctor --root (Get-Location).Path
 Con `$select-ai-inspect` revisa la asignación de herramientas. Con `$select-ai-graph` comprueba qué páginas puede leer el usuario. Antes de usar `$select-ai-eval`, integra el [adaptador](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/adaptador.md) con el actor de prueba, una copia aislada del equipo, un presupuesto y una referencia real por caso. Sustituye todas las huellas de ejemplo. Los datos esperados se quedan en el verificador.
 
 Por último, pide a `$select-ai-improve` que revise una pérdida y proponga un cambio de instrucciones junto con una prueba que lo pueda refutar. Conserva la versión anterior mientras compruebas la nueva.
+
+Para repetir los fallos en Oracle conecta el adaptador al [piloto con presupuesto](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/workflow.md).

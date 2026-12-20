@@ -1,0 +1,7 @@
+interface:
+  display_name: "Equipos temporales de Select AI"
+  short_description: "Verifica y retira un equipo de desarrollo."
+  icon_small: "../../assets/icon.svg"
+  icon_large: "../../assets/logo.png"
+  brand_color: "#C74634"
+  default_prompt: "Usa $select-ai-sandbox para preparar un ensayo temporal autorizado y verificar los registros antes y después de la prueba."

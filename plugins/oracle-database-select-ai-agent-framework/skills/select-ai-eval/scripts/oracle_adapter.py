@@ -56,7 +56,7 @@ def _elapsed_ms(start, end):
 
 def _history(cursor, team, execution, owner, expected_tools):
     if not execution:
-        return {"verified": False, "calls": [], "tool_calls": []}
+        return {"verified": False, "calls": [], "tool_calls": [], "history_issue": None}
     view = "dba" if owner else "user"
     scope = " and t.team_owner=:owner" if owner else ""
     params = {"team": identifier(team), "execution": execution}
@@ -65,12 +65,20 @@ def _history(cursor, team, execution, owner, expected_tools):
     cursor.execute(f"""select t.state,h.tool_name,h.start_date,h.end_date from {view}_ai_agent_team_history t
         left join {view}_ai_agent_tool_history h on t.team_exec_id=h.team_exec_id
         where t.team_name=:team and t.team_exec_id=:execution{scope} order by h.start_date""", params)
-    rows = cursor.fetchall()
+    return _verify_history(cursor.fetchall(), expected_tools)
+
+
+def _verify_history(rows, expected_tools):
     verified = bool(rows) and all(state == "SUCCEEDED" for state, *_ in rows)
-    if expected_tools is not None:
-        verified = verified and all(name in expected_tools for _, name, *_ in rows)
+    issue = None
+    if verified and expected_tools is not None:
+        if any(not name for _, name, *_ in rows):
+            issue = "missing_call"
+        elif any(name not in expected_tools for _, name, *_ in rows):
+            issue = "unexpected_tool"
     calls = [dict(name=name, ms=_elapsed_ms(start, end)) for _, name, start, end in rows if name]
-    return dict(verified=verified, calls=[call["name"] for call in calls], tool_calls=calls)
+    return dict(verified=verified and not issue, history_issue=issue,
+                calls=[call["name"] for call in calls], tool_calls=calls)
 
 
 def invoke(cursor, question, team, *, authorized, wrapper=None, owner=None, expected_tools=None):

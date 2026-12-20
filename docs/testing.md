@@ -10,7 +10,7 @@ python -B -m unittest discover -s plugins/oracle-database-select-ai-agent-framew
 
 Una ejecución correcta termina con `OK`. Los casos cubren la conservación de archivos existentes, los límites de directorios privados, las claves y el wallet opcionales, los identificadores repetidos, el contrato del cursor Oracle, las reservas, la deriva del manifiesto y la reproducción de resultados. También comprueban que el lector rechace una huella de ejecución ajena al turno, que un propietario inválido detenga la consulta antes de invocar al equipo y que una ruta privada redirigida a una carpeta rastreada falle. Las pruebas de sesión utilizan dobles de la base de datos. La [prueba guiada](tutorial.md) también funciona sin credenciales.
 
-El paquete incluye un manifiesto estándar y otro para clientes locales que requieren `.codex-plugin`. La prueba de distribución compara el nombre, la versión, la ficha y las seis habilidades.
+El paquete incluye un manifiesto estándar y otro para clientes locales que requieren `.codex-plugin`. La prueba de distribución compara el nombre, la versión, la ficha y las doce habilidades.
 
 Las pruebas locales de MCP generan SQL sin conectarse a Oracle. Comprueban los dos contratos de entrada, las operaciones por usuario, la separación de permisos y los errores de verificación. El ensayo de aislamiento distingue una respuesta de cero documentos de una denegación o un servicio indisponible. Comprueba también la retirada con el mismo acceso autenticado. Para una verificación real sigue el [procedimiento de MCP](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md) en un entorno de prueba autorizado.
 
@@ -47,3 +47,9 @@ Cada grupo separa los aciertos de A y B sobre los mismos pares puntuables (`comp
 Un resultado `complete: false` requiere revisar las causas. Un caso en `pending` aún no empezó. Uno en `reconcile_without_retry` ya tiene una reserva. Las categorías `error`, `review` y `unverified` impiden dar el par por evaluado. Informa también el número de aciertos sobre todos los intentos para que los fallos de servicio permanezcan visibles.
 
 El [protocolo](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/protocolo.md) separa la localización por código, las preguntas con respuesta y los controles negativos. Una muestra utilizada para ajustar las instrucciones sirve para diagnóstico. Reserva documentos diferentes si necesitas estimar la precisión futura.
+
+## Pilotos y recuperación
+
+La suite local comprueba que un cambio de instrucciones invalide la revisión, que cada equipo retire solo sus recursos y que una llamada ambigua permanezca pendiente. También cubre límites acumulados, pérdida de un registro, cambios de ruta, invocaciones sin evidencia y la separación entre aclaraciones compartidas y errores. El [ejercicio de aprendizaje](tutorial.md#elegir-la-próxima-prueba) funciona sin credenciales.
+
+Para validar en desarrollo registra el inventario inicial y el contexto de acceso. Crea dos equipos, comprueba las herramientas compartidas y compara las revisiones. Repite al menos dos veces cada variante y verifica las ejecuciones en el historial. Tras retirar ambos equipos, compara permisos, inventario y corpus con el estado inicial. Un piloto pequeño comprueba la integración. Para medir precisión en el conjunto completo hace falta una comparación independiente que incluya los casos reservados.

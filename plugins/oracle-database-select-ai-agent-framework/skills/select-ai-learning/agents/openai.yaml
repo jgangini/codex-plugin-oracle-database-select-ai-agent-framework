@@ -1,0 +1,7 @@
+interface:
+  display_name: "Aprendizaje de Select AI"
+  short_description: "Conserva aciertos en riesgo y selecciona casos para el siguiente piloto."
+  icon_small: "../../assets/icon.svg"
+  icon_large: "../../assets/logo.png"
+  brand_color: "#C74634"
+  default_prompt: "Usa $select-ai-learning para convertir los resultados verificados en pruebas de regresión."
