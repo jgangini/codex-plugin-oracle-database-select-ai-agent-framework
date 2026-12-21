@@ -1,0 +1,7 @@
+interface:
+  display_name: "Comparación de modelos OCI"
+  short_description: "Compara precisión, estabilidad, tiempos y coste medido."
+  icon_small: "../../assets/icon.svg"
+  icon_large: "../../assets/logo.png"
+  brand_color: "#C74634"
+  default_prompt: "Usa $select-ai-benchmark para comparar dos modelos OCI dejando fijas las instrucciones y la recuperación."

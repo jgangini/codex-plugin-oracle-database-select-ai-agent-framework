@@ -36,3 +36,11 @@ print(report["pilot"]["checks"])
 El piloto alterna el orden A/B durante al menos dos repeticiones. Para ampliar, B debe ganar aciertos sin perder ninguno, conservar las llamadas verificadas y acreditar llamadas en los casos positivos. Se bloquea ante errores, respuestas incorrectas o sin respaldo y variación de veredicto, verificación, ruta o secuencia de herramientas de B. Una aclaración se distingue de un error. Examina las pérdidas incluso si un error excluyó el par del cálculo de precisión.
 
 El registro `study.json` fija parámetros y huellas. Cada repetición tiene su propio directorio. `lesson.json` conserva la decisión del piloto bajo `pilot`. El ensayo completo usa ejecuciones nuevas e incluye los casos reservados. Revisa `full/lesson.json` por separado. Una sola pasada completa no mide estabilidad. En ese caso, tanto `stable` como `advance` quedan en falso. Usa la lección para elegir los siguientes casos de prueba y confirma el retiro de los objetos temporales. El responsable decide si aplica el cambio al equipo activo.
+
+## Reducir la espera y conservar las evidencias
+
+El criterio anterior corresponde a `objective="accuracy"`. Para un piloto de latencia, elige `objective="latency"` y exige una mediana menor y un percentil 95 igual o menor. Se necesitan todos los pares correctos con duración, verificación y llamadas para cada caso positivo, además de estabilidad de B. Al [comparar dos modelos OCI](../../select-ai-benchmark/SKILL.md) conserva una sola revisión de instrucciones.
+
+Con `stop_on_regression=True` se evalúa cada par de la fase completa. Si B pierde un acierto o una llamada requerida, falla, queda sin verificar o responde mal o sin respaldo, se detienen los envíos. Cuando faltan pares el resultado incluye `stopped` y `remaining_pairs`. La decisión se conserva en `full/stopped.json`. Si ya se procesó el último par, revisa las pérdidas en el resultado completo. Reanudar la campaña conserva la política inicial.
+
+Para sobrevivir a una desconexión usa el [recibo de recuperación](recovery.md). Con `archive` puedes elegir una carpeta privada para guardar huellas, comprobaciones y totales de cada fase sin preguntas ni respuestas. Una decisión de piloto habilita únicamente la siguiente fase. La campaña nunca despliega una versión.

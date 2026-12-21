@@ -12,3 +12,9 @@ Lee primero los permisos y la revisión con [inspección](../select-ai-inspect/S
 3. Para una interrupción usa `reconcile(result, evidence)` con el veredicto local y el registro terminal de ese mismo turno. Solo completa la huella. Ante una respuesta perdida registra el error de transporte sin otorgar un acierto. Usa la recuperación del [evaluador](../select-ai-eval/SKILL.md) antes de continuar.
 
 El historial puede contener datos privados. Mantén la entrada en memoria. Entrega categoría, identificador de caso y capa afectada. No emitas preguntas, salidas del proveedor, nombres de pacientes ni SQL.
+
+## Medir la demora
+
+Usa `terminal(cursor, team, matches, with_timing=True)` para incluir `timing` si hay un turno terminal único. Si ya conoces la ejecución, `diagnostics.measure(cursor, team, execution, diagnostic=category, client_ms=elapsed, server_ms=server)` admite los tiempos disponibles en el proyecto. Guarda solo registros confirmados, fuera del repositorio.
+
+Ejecuta `python telemetry.py auditoria.json` desde [scripts](../select-ai-eval/scripts/telemetry.py). Admite varios archivos de listas con `execution_hash` o mapas por huella única. Contrasta la mediana y el percentil 95 antes de la primera herramienta, entre el inicio de la primera y el final de la última y desde allí hasta el cierre. La ventana puede incluir esperas entre llamadas. Un nombre nulo identifica un fallo de invocación. Por sí solo no identifica al proveedor responsable. Revisa por separado los errores del lector, del transporte y los relojes incompatibles.

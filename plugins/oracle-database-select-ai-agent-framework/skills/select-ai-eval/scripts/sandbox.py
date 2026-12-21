@@ -46,11 +46,11 @@ def _verify(cursor, kind, name, expected):
         raise ValueError(f"Unexpected test {kind} attributes")
 
 
-def _owner(cursor, kind, name):
+def _owner(cursor, kind, name, *, missing=None):
     base, key = _REGISTRY[kind]
     cursor.execute(f"select description from {base}s where {key}=:n", n=name)
     row = cursor.fetchone()
-    return None if row is None else read_value(row[0])
+    return missing if row is None else read_value(row[0])
 
 
 def _cleanup(cursor, made, marker):
@@ -75,6 +75,7 @@ class Sandbox:
         if not re.fullmatch("[0-9A-Fa-f]{8,12}", tag):
             raise ValueError("Expected a temporary hexadecimal tag")
         tag = tag.upper()
+        self.tag = tag
         aliases = bundle["tools"]
         if set(functions) != set(aliases):
             raise ValueError("Bind each tool to an approved function")
@@ -99,6 +100,9 @@ class Sandbox:
             ("task", self.task, dict(instruction=bundle["task"], tools=list(self.tools.values()), enable_human_tool=False)),
             ("team", self.team, dict(process=bundle["process"], agents=[dict(name=self.agent, task=self.task)])),
         ])
+
+        self.owned = [(kind, name) for kind, name, _ in self._entries
+                      if kind != 'tool' or shared_tools is None]
 
     def defer_cleanup(self):
         """Keep history available until a coordinator reconciles an interrupted turn."""

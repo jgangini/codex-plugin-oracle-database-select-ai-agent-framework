@@ -38,3 +38,5 @@ El ejemplo compara instrucciones de agente o tarea con las mismas herramientas. 
 - El cierre retira los registros creados en orden inverso tras comprobar su marca de propiedad. Evita otros escritores en el esquema durante el ensayo. Ante una desconexión, alta incierta o error de limpieza, revisa el inventario y la marca antes de intervenir. Una reversión SQL no sustituye esa revisión. No borres recursos por prefijo.
 
 [Procedimientos de Oracle para agentes, tareas, herramientas y equipos](https://docs.oracle.com/en/cloud/paas/autonomous-database/serverless/adbsb/dbms-cloud-ai-agent-package.html)
+
+En campañas largas, guarda un [recibo de recuperación](../select-ai-eval/references/recovery.md) al empezar. Antes de retirar equipos desde otra conexión, comprueba la identidad de la base, los objetos y las reservas pendientes.

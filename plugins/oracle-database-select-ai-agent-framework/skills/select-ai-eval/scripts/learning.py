@@ -67,7 +67,7 @@ def from_replay(payload):
     return summarize(plan, [trial])
 
 
-def targets(report, plan, *, controls=()):
+def targets(report, plan, *, controls=(), require_failure=True):
     """Choose prior candidate errors and passing controls. Never tune on held-out cases."""
     for key in ("cases", "corpus", "access"):
         require(plan["context"][key] == report["context"][key], "Source changed")
@@ -76,8 +76,23 @@ def targets(report, plan, *, controls=()):
                 if c["B"]["unscored"] or c["B"]["wrong"] or c["lost"] or c["B"]["variable"] or not c["calls_preserved"]}
     require(all(i in index and index[i]["B"]["success"] for i in controls), "Invalid control")
     ids = failures.union(controls)
-    require(failures and ids <= {c["id"] for c in plan["cases"] if c["split"] == "test"}, "No eligible pilot")
+    require((failures or not require_failure) and ids and ids <= {c["id"] for c in plan["cases"] if c["split"] == "test"}, "No eligible pilot")
     return sorted(ids)
+
+
+def representative(report, plan, *, per_group=1):
+    """Keep previous failures plus deterministic positive and negative controls by family."""
+    require(type(per_group) is int and per_group > 0, "Invalid group size")
+    prior = {c["id"]: c for c in report["cases"] if c["split"] == "test"}
+    groups = {}
+    for case in plan["cases"]:
+        i = case["id"]
+        if case["split"] == "test" and i in prior:
+            c = prior[i]
+            if c["B"]["success"] == report["repetitions"] and c["calls_preserved"]:
+                groups.setdefault((case["family"], case["kind"]), []).append(i)
+    controls = {i for ids in groups.values() for i in sorted(ids, key=fingerprint)[:per_group]}
+    return targets(report, plan, controls=controls, require_failure=False)
 
 
 if __name__ == "__main__":

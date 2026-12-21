@@ -52,8 +52,13 @@ def validate(plan):
     require(set(plan["context"]) == CONTEXT, "Incomplete comparison context")
     versions = plan["versions"]
     require(set(versions) == set(ARMS) and versions["A"] != versions["B"], "Expected two distinct revisions")
+    keys = REVISION
+    if any("profile" in v for v in versions.values()):
+        keys = REVISION | {"profile"}
+        require(all(versions["A"].get(k) == versions["B"].get(k) for k in REVISION),
+                "Do not mix instruction and model changes")
     for version in versions.values():
-        require(set(version) == REVISION, "Missing role, task or tool hash")
+        require(set(version) == keys, "Missing role, task or tool hash")
     for group in (plan["context"], *versions.values()):
         require(all(isinstance(h, str) and DIGEST.fullmatch(h) for h in group.values()), "Expected SHA-256 fingerprints")
     cases = plan["cases"]
