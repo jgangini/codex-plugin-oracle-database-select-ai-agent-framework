@@ -1,7 +1,10 @@
 """Offline regressions for both MCP sharing modes, with no network or driver."""
 import copy
 import importlib.util
+import json
 from pathlib import Path
+import subprocess
+import sys
 import unittest
 
 
@@ -13,6 +16,8 @@ def helper(name):
     return module
 
 
+reply_checker = helper("check_reply")
+classify = reply_checker.classify
 worksheet = helper("share_team").worksheet
 check = helper("check_isolation").check
 
@@ -93,3 +98,65 @@ class Evidence(unittest.TestCase):
             bad[role].update(changes)
             with self.subTest(role=role, changes=changes), self.assertRaises(ValueError):
                 check(bad)
+
+
+class CodexReplies(unittest.TestCase):
+    def setUp(self):
+        self.reply = dict(status="sources", metric="evidence", team="DOCS",
+                          executionId="test-run", claims=[dict(text="Example", source=1)],
+                          rows=[dict(filename="example.pdf", page=2)])
+
+    def test_catalog_only_guides_team_selection(self):
+        for names, expected in (([], "no_teams"), (["A"], "single_team"),
+                                (["A", "B"], "choose_team"), (["*"], "invalid_catalog"),
+                                (["A", "A"], "invalid_catalog"), ([" * "], "invalid_catalog"),
+                                ([" A"], "invalid_catalog"), ("A", "invalid_catalog")):
+            data = dict(status="teams", teams=names)
+            self.assertEqual(classify("ASK_TEAM", data, "*"), expected)
+            self.assertEqual(classify("ASK_TEAM", data, "A"), "unexpected_result")
+        self.assertEqual(classify("ASK_TEAM", self.reply, "*"), "unexpected_result")
+
+    def test_document_and_sql_are_distinct(self):
+        block = dict(type="text", text=json.dumps(self.reply))
+        self.assertEqual(classify("ASK_TEAM", dict(content=[block]), "DOCS"), "document_sources")
+        sql = dict(self.reply, metric="sql", rows=[])
+        del sql["claims"]
+        self.assertEqual(classify("ASK_TEAM", sql, "DOCS"), "sql_rows")
+        doc = dict(file="demo.pdf", page=1, text="Example")
+        self.assertEqual(classify("READ_DOCUMENT", doc), "document_page")
+        self.assertEqual(classify("ASK_TEAM", doc, "DOCS"), "unexpected_result")
+        self.assertEqual(classify("READ_DOCUMENT", self.reply), "unexpected_result")
+
+    def test_citations_and_execution_must_match(self):
+        for change, code in (
+                (dict(team="OTHER"), "team_mismatch"), (dict(executionId=""), "missing_execution"),
+                (dict(rows=[None]), "invalid_rows"), (dict(rows=[]), "invalid_reference"),
+                (dict(rows=[dict(filename="test", page=True)]), "missing_citation"),
+                (dict(rows=[dict(filename="", page=1)]), "missing_citation"),
+                (dict(claims=[]), "missing_claims"),
+                (dict(claims=[dict(text="Example", source=0)]), "invalid_reference"),
+                (dict(claims=[dict(text="Example", source=2)]), "invalid_reference")):
+            with self.subTest(change=change):
+                self.assertEqual(classify("ASK_TEAM", dict(self.reply, **change), "DOCS"), code)
+
+    def test_incomplete_calls_do_not_count_as_answers(self):
+        for status in ("denied", "consent", "activated", "invalid", "unclear", "stale", "unavailable"):
+            self.assertEqual(classify("ASK_TEAM", dict(status=status), "DOCS"), status)
+        error = dict(isError=True, content=[dict(type="text", text=json.dumps(self.reply))])
+        self.assertEqual(classify("ASK_TEAM", error, "DOCS"), "tool_error")
+
+    def test_ambiguous_envelope_is_rejected(self):
+        block = dict(type="text", text=json.dumps(self.reply))
+        for data in (dict(content=[block, block]), dict(content=[block], isError="false")):
+            with self.assertRaises(ValueError):
+                classify("ASK_TEAM", data, "DOCS")
+
+    def test_command_never_repeats_input(self):
+        error = dict(isError=True, content=[dict(type="text", text="HTTP 401 ADB-00015 private")])
+        for body, output, rc in (
+                (dict(tool="ASK_TEAM", result=error, team="*"), "unauthenticated", 1),
+                (dict(tool="ASK_TEAM", result=self.reply, team="DOCS"), "document_sources", 0),
+                (dict(private="private"), "invalid_input", 1)):
+            proc = subprocess.run([sys.executable, "-B", reply_checker.__file__],
+                                  input=json.dumps(body), capture_output=True, text=True)
+            self.assertEqual((proc.returncode, proc.stdout.strip(), proc.stderr), (rc, output, ""))

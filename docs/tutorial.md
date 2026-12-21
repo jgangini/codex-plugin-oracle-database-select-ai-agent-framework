@@ -123,3 +123,11 @@ Con `$select-ai-inspect` revisa la asignación de herramientas. Con `$select-ai-
 Por último, pide a `$select-ai-improve` que revise una pérdida y proponga un cambio de instrucciones junto con una prueba que lo pueda refutar. Conserva la versión anterior mientras compruebas la nueva.
 
 Para repetir los fallos en Oracle conecta el adaptador al [piloto con presupuesto](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/workflow.md).
+
+## Consultar documentos en Codex
+
+Este ejercicio independiente requiere que Codex tenga una conexión autorizada de AI Document Analyzer con la herramienta `document_team.ASK_TEAM`. La instalación del plugin por sí sola no crea esa conexión.
+
+1. En el chat pide **«Usa $select-ai-mcp para listar los equipos disponibles en document_team»**. Si Oracle rechaza la credencial, revisa el [diagnóstico de conexión](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md#cómo-interpretar-un-fallo) antes de continuar.
+2. Si hay varios equipos, elige uno de la lista. En el mismo chat pregunta por un documento al que tengas acceso. Por ejemplo, **«¿Qué plazo de garantía figura en el contrato de prueba? Cita el archivo y la página»**.
+3. Abre la página citada y comprueba el plazo. Si recibes un agregado SQL, una petición de consentimiento o una respuesta sin página, la cláusula sigue sin comprobarse. Para acreditar una ejecución concreta, coteja también su identificador con el historial autorizado del equipo.

@@ -17,13 +17,13 @@ Elige una diferencia por ensayo. Puedes cambiar una instrucción o [comparar dos
 | Preparación | Crea directorios y comprueba la configuración local | Identifica al usuario y custodia credenciales, preguntas y documentos |
 | Inspección | Consulta nombres y estados del catálogo y los grafos | Comprueba asignaciones, filtros y permisos efectivos |
 | Ejecución | Reserva cada turno y permite consultar su historial | Autoriza el envío, proporciona el cursor y verifica la revisión activa |
-| Acceso MCP | Genera SQL independiente por operación y comprueba evidencia resumida | Mantiene el control de identidad, grupos, sesiones y permisos. Aprueba operaciones y coteja el historial |
+| Acceso MCP | Usa la conexión nativa de Codex, valida el formato de las respuestas y genera SQL para administración | Mantiene el control de identidad, grupos, sesiones y permisos. Aprueba operaciones y coteja el historial |
 | Calificación | Valida los veredictos y calcula diferencias pareadas | Revisa dato, unidad, sujeto y cita contra el original |
 | Mejora | Clasifica cambios de resultado por caso y ruta | Investiga las causas, propone una revisión y decide si publicarla |
 
 ## Límite de acceso por MCP
 
-El cliente envía preguntas a una herramienta de la cuenta autenticada. Los resultados son datos sin autoridad para cambiar permisos. El evaluador y la skill MCP funcionan por separado. El primero puede usar la conexión autorizada de la campaña. La segunda genera hojas para un consumidor con derechos propios o para una función de la aplicación que vuelve a comprobar su identidad. El acceso directo al equipo eludiría la política de grupos de una aplicación mediadora. En ese caso se conserva únicamente el acceso autorizado por la aplicación. La [prueba de aislamiento](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md#verificar-aislamiento-y-revocación) incluye revocación y rechazo explícito de un tercero.
+El cliente envía preguntas a una herramienta de la cuenta autenticada. Los resultados son datos sin autoridad para cambiar permisos. El evaluador y la skill MCP funcionan por separado. El primero puede usar la conexión autorizada de la campaña. La habilidad MCP usa la conexión de Codex para consultar. El comprobador local solo clasifica respuestas de prueba. Para administrar el acceso, la habilidad genera hojas para un consumidor con derechos propios o para una función de la aplicación que vuelve a comprobar su identidad. El acceso directo al equipo eludiría la política de grupos de una aplicación mediadora. En ese caso se conserva únicamente el acceso autorizado por la aplicación. La [prueba de aislamiento](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md#verificar-aislamiento-y-revocación) incluye revocación y rechazo explícito de un tercero.
 
 ## Cómo viaja una pregunta
 

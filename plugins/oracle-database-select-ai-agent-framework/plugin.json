@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "oracle-database-select-ai-agent-framework",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Version Oracle Select AI instructions, isolate test teams, diagnose tool failures and run bounded, repeatable A/B evaluations.",
   "author": {
     "name": "Joel Gangini",
@@ -14,11 +14,11 @@
       "interface": {
         "displayName": "Oracle Database Select AI Agent Framework",
         "shortDescription": "Evalúa agentes de Oracle",
-        "longDescription": "Compara instrucciones o modelos OCI con equipos aislados de Oracle. Verifica las llamadas, mide la latencia y recupera campañas interrumpidas.",
+        "longDescription": "Consulta documentos con Oracle MCP en Codex y verifica las citas. Compara modelos e instrucciones con equipos aislados, mide la latencia y recupera campañas interrumpidas.",
         "defaultPrompt": [
           "Usa $select-ai-bootstrap para preparar el proyecto, comprobar la conexión y configurar un equipo mínimo si hace falta.",
           "Usa $select-ai-campaign para probar primero los errores de la campaña anterior y verificar si conviene ampliar la comparación.",
-          "Usa $select-ai-mcp para preparar el acceso al equipo y verificar los permisos de cada usuario."
+          "Usa $select-ai-mcp para listar los equipos autorizados de document_team con ASK_TEAM en este chat."
         ],
         "brandColor": "#C74634",
         "composerIcon": "./assets/icon.svg",

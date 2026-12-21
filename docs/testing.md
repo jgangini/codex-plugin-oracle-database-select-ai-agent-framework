@@ -12,6 +12,8 @@ Una ejecución correcta termina con `OK`. Los casos cubren la conservación de a
 
 El paquete incluye un manifiesto estándar y otro para clientes locales que requieren `.codex-plugin`. La prueba de distribución compara el nombre, la versión, la ficha y las trece habilidades.
 
+Las pruebas de Codex simulan el catálogo de equipos y los resultados de ASK_TEAM y READ_DOCUMENT. Comprueban que el diagnóstico distingue SQL de documentos, rechaza referencias inválidas y oculta los datos de entrada incluso ante un error de autenticación. Estas pruebas no certifican la conexión del usuario.
+
 Las pruebas locales de MCP generan SQL sin conectarse a Oracle. Comprueban los dos contratos de entrada, las operaciones por usuario, la separación de permisos y los errores de verificación. El ensayo de aislamiento distingue una respuesta de cero documentos de una denegación o un servicio indisponible. Comprueba también la retirada con el mismo acceso autenticado. Para una verificación real sigue el [procedimiento de MCP](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md) en un entorno de prueba autorizado.
 
 Las pruebas de interrupción verifican que una segunda reanudación omite los turnos conciliados y conserva las reservas dudosas. Rechazan cambios de contexto, resultados ajenos y métricas con datos adicionales. Las pruebas de tiempos distinguen cero, valores desconocidos y mediciones repetidas de una misma herramienta. La reproducción sigue admitiendo registros anteriores sin tiempos por llamada.
