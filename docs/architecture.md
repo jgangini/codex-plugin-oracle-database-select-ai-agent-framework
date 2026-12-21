@@ -2,9 +2,11 @@
 
 La persona que opera el agente necesita distinguir tres fallos que producen respuestas parecidas. Oracle puede terminar sin llamar a la herramienta, el buscador puede seleccionar otro archivo o el lector puede citar la página correcta y equivocarse en el dato. El registro conserva la ruta, el veredicto y la verificación del turno. Para distinguir las tres causas, el proyecto necesita conservar en privado las llamadas reales, la referencia y las páginas citadas.
 
-[![El proyecto envía un caso al evaluador. El adaptador autorizado consulta Oracle y el informe lee los pares guardados en el registro local.](assets/arquitectura.png)](assets/arquitectura.png)
+[![Un piloto compara dos equipos de Oracle. El registro conserva cada par y permite decidir si ampliar la prueba o conciliar un turno interrumpido.](assets/arquitectura.png)](assets/arquitectura.png)
 
-Las flechas verdes siguen una pregunta hasta Oracle. Las grises indican cómo se guarda el veredicto y cómo se consulta el registro para comparar A y B. El proyecto aporta las funciones que autorizan la consulta y revisan las fuentes.
+Sigue las flechas verdes desde el proyecto hasta la decisión. Cada pregunta pasa por las dos variantes. El adaptador del proyecto comprueba la respuesta contra las fuentes y el historial de Oracle. Las flechas grises muestran la reserva previa de cada turno, el resumen opcional y la recuperación tras un corte.
+
+Elige una diferencia por ensayo. Puedes cambiar una instrucción o [comparar dos modelos OCI](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-benchmark/SKILL.md). Para optimizar el tiempo, B necesita todos los pares correctos, una mediana menor y un percentil 95 que no empeore. El piloto debe ser estable antes de ampliar. Si se activa la parada temprana, el registro distingue una campaña interrumpida por regresión de una evaluación completa.
 
 [Descarga la figura interactiva](assets/evaluacion.html) y abre el archivo en un navegador para consultar el código de cada componente. Los números de línea del visor corresponden a la revisión ilustrada. El visor de Archify incluye sus avisos y licencias.
 
@@ -52,3 +54,7 @@ El proyecto fija el acceso, el perfil y la recuperación. El plugin verifica los
 El [ejecutor](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/workflow.md) reserva cada turno, alterna las variantes y verifica las huellas antes y después de invocar. Cada repetición tiene un registro independiente. El proyecto verifica la respuesta y sus fuentes. El historial de Oracle permite identificar fallos y conciliar ejecuciones pendientes. Los informes conservan identificadores, huellas y métricas. Guarda tanto las revisiones como las evidencias en el entorno privado.
 
 El piloto protege los aciertos y las llamadas verificadas. La fase completa incluye los casos reservados y necesita presupuesto y autorización. La decisión de desplegar sigue en manos del responsable del proyecto.
+
+El [perfilador](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-diagnostics/SKILL.md) separa la espera inicial, la ventana de herramientas y el cierre del equipo. Cuando hay tiempos de cliente y servidor, también mide la diferencia entre ambos. Una espera larga antes de la primera llamada no basta para atribuirla al modelo.
+
+El [recibo de recuperación](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/recovery.md) vincula el ensayo con su propietario y sus equipos temporales. Ante una desconexión, el adaptador debe aportar una clave única por turno. Una coincidencia ambigua bloquea la reanudación. El archivo histórico opcional de métricas contiene huellas y totales que puedes consultar por contexto.

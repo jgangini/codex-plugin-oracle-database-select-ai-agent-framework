@@ -10,7 +10,7 @@ python -B -m unittest discover -s plugins/oracle-database-select-ai-agent-framew
 
 Una ejecución correcta termina con `OK`. Los casos cubren la conservación de archivos existentes, los límites de directorios privados, las claves y el wallet opcionales, los identificadores repetidos, el contrato del cursor Oracle, las reservas, la deriva del manifiesto y la reproducción de resultados. También comprueban que el lector rechace una huella de ejecución ajena al turno, que un propietario inválido detenga la consulta antes de invocar al equipo y que una ruta privada redirigida a una carpeta rastreada falle. Las pruebas de sesión utilizan dobles de la base de datos. La [prueba guiada](tutorial.md) también funciona sin credenciales.
 
-El paquete incluye un manifiesto estándar y otro para clientes locales que requieren `.codex-plugin`. La prueba de distribución compara el nombre, la versión, la ficha y las doce habilidades.
+El paquete incluye un manifiesto estándar y otro para clientes locales que requieren `.codex-plugin`. La prueba de distribución compara el nombre, la versión, la ficha y las trece habilidades.
 
 Las pruebas locales de MCP generan SQL sin conectarse a Oracle. Comprueban los dos contratos de entrada, las operaciones por usuario, la separación de permisos y los errores de verificación. El ensayo de aislamiento distingue una respuesta de cero documentos de una denegación o un servicio indisponible. Comprueba también la retirada con el mismo acceso autenticado. Para una verificación real sigue el [procedimiento de MCP](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md) en un entorno de prueba autorizado.
 
@@ -47,6 +47,14 @@ Cada grupo separa los aciertos de A y B sobre los mismos pares puntuables (`comp
 Un resultado `complete: false` requiere revisar las causas. Un caso en `pending` aún no empezó. Uno en `reconcile_without_retry` ya tiene una reserva. Las categorías `error`, `review` y `unverified` impiden dar el par por evaluado. Informa también el número de aciertos sobre todos los intentos para que los fallos de servicio permanezcan visibles.
 
 El [protocolo](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/protocolo.md) separa la localización por código, las preguntas con respuesta y los controles negativos. Una muestra utilizada para ajustar las instrucciones sirve para diagnóstico. Reserva documentos diferentes si necesitas estimar la precisión futura.
+
+## Comparación de modelos y tiempos
+
+El [ejercicio de latencia](tutorial.md#comparar-tiempos-sin-conectarse-a-oci) muestra qué pares se pueden comparar. Las pruebas rechazan cambios simultáneos de modelo e instrucciones y ejecuciones duplicadas. Un fallo rápido o un acierto positivo sin llamada quedan fuera del cálculo de latencia. Verifica también el número de pares, los errores y los controles negativos. Sin datos de facturación el coste queda sin informar.
+
+Ejecuta las suites nuevas con el mismo comando de descubrimiento de la sección de validación local. Para aislar la recuperación, añade `-p "test_recovery.py"` al comando de descubrimiento. Conserva la carpeta completa de scripts para que se carguen los contratos de registro y el cálculo compartido de métricas.
+
+Las pruebas de recuperación simulan una desconexión durante la segunda repetición y comprueban que cada turno se envía una sola vez. También comprueban el propietario, la marca de los objetos y la conservación de herramientas ajenas. Para validar estos controles en Oracle se necesita un entorno aislado con autorización para crear y retirar esos objetos.
 
 ## Pilotos y recuperación
 

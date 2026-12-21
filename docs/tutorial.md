@@ -62,7 +62,7 @@ En el grupo negativo verás el caso 2 en `at_risk` y ninguna pérdida confirmada
 
 ## Cómo retomar una comparación
 
-Si la conexión cae después de reservar un turno, detén los trabajadores y conserva la carpeta del ensayo. Consulta `report`. En `reconcile_without_retry` verás los turnos que pudieron llegar al proveedor. En `pending` verás los que aún no empezaron. Integra el [ejemplo de conciliación](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/adaptador.md#recuperar-un-turno-interrumpido) y reabre la misma campaña. Si falta una respuesta, una llamada verificada sigue siendo útil para el diagnóstico, pero no acredita un acierto.
+Si la conexión cae después de reservar un turno, detén los trabajadores y conserva la carpeta del ensayo. Consulta `report`. En `reconcile_without_retry` verás los turnos que pudieron llegar al proveedor. En `pending` verás los que aún no empezaron. Si creaste equipos temporales y guardaste un recibo, sigue la [recuperación del piloto](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/recovery.md). Para un adaptador propio, integra el [ejemplo de conciliación](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/adaptador.md#recuperar-un-turno-interrumpido) y reabre la misma campaña. Si falta una respuesta, una llamada verificada sigue siendo útil para el diagnóstico, pero no acredita un acierto.
 
 Para saber dónde se concentra la espera, guarda `tool_calls` y revisa `totals` por variante. Si una herramienta registra diez llamadas y solo ocho duraciones, la mediana y el percentil 95 se calculan con esas ocho. Revisa también cuántas preguntas se resolvieron. Una respuesta rápida sin evidencia podría indicar que el agente omitió la búsqueda.
 
@@ -77,6 +77,38 @@ python -B "$skill/scripts/learning.py" "$skill/references/ensayo-ejemplo.json" "
 ```
 
 El caso 1 aparece en `gains`. El ejemplo carece del detalle de las llamadas. Por eso `invocations` es falso y el programa impide ampliar la prueba. Para evaluar estabilidad también necesitas al menos dos repeticiones con ejecuciones independientes. Si repites el ejercicio, elige un nuevo nombre de salida para conservar el registro anterior.
+
+## Comparar tiempos sin conectarse a OCI
+
+Este ejercicio inventa dos modelos y sus tiempos para comprobar el cálculo. Usa la misma carpeta `$skill` del primer paso. El ejemplo lee la muestra incluida, simula una llamada verificada en el caso positivo y cambia los tiempos en memoria. Nunca modifiques los registros de una campaña real.
+
+```powershell
+Push-Location "$skill/scripts"
+@'
+from benchmark import compare, model_plan
+from campaign import fingerprint, read
+
+sample = read("../references/ensayo-ejemplo.json")
+plan = sample["plan"]
+base = dict(context=plan["context"], cases=plan["cases"],
+            max_turns=plan["max_turns"], revision=plan["versions"]["A"])
+models = {"A": "modelo-original", "B": "modelo-alternativo"}
+profiles = {arm: dict(model=name, settings=fingerprint("mismos ajustes"))
+            for arm, name in models.items()}
+study = model_plan(base, profiles)
+rows = sample["observations"]
+for row in rows:
+    if row["case"] == 1:
+        row.update(state="supported", tool_calls=[dict(name="READ", ms=5)])
+    if row["arm"] == "B":
+        row["ms"] = 15
+result = compare(study, models, [rows], objective="latency")
+print(result["paired"], result["comparison"]["checks"]["stable"])
+'@ | python -B -
+Pop-Location
+```
+
+Deberías ver dos pares, una mediana de 20 ms para A y de 15 ms para B y `False` en estabilidad. B fue más rápida en el ejemplo, pero una sola ronda no permite saber si mantendrá esa ventaja. Para probar perfiles reales usa [la comparación de modelos OCI](../plugins/oracle-database-select-ai-agent-framework/skills/select-ai-benchmark/SKILL.md). Elige ambos perfiles desde la configuración autorizada y conserva la búsqueda y las instrucciones.
 
 ## Pasar de la muestra a Oracle
 

@@ -4,11 +4,11 @@
 
 <h3 align="center">Oracle Database Select AI Agent Framework</h3>
 
-<p align="center">Compara dos versiones de un agente de Oracle Database y encuentra las preguntas que ganan o pierden respaldo según la rúbrica del proyecto.</p>
+<p align="center">Compara instrucciones o modelos de Oracle Select AI Agent. Comprueba si el agente conserva los aciertos y las llamadas a herramientas cuando tarda menos en responder.</p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licencia-MIT-165D63?style=flat-square" alt="Licencia MIT"></a>
-  <a href="https://github.com/jgangini/codex-plugin-oracle-database-select-ai-agent-framework/releases/tag/v0.4.0"><img src="https://img.shields.io/badge/Plugin-0.4.0-C74634?style=flat-square" alt="Plugin 0.4.0"></a>
+  <a href="https://github.com/jgangini/codex-plugin-oracle-database-select-ai-agent-framework/releases/tag/v0.5.0"><img src="https://img.shields.io/badge/Plugin-0.5.0-C74634?style=flat-square" alt="Plugin 0.5.0"></a>
 </p>
 
 <p align="center"><strong>Tecnologías</strong></p>
@@ -30,7 +30,7 @@
 
 Para probar el evaluador local basta el clon, Python 3.10 o posterior y un sistema de archivos con enlaces físicos. Sigue el [ejercicio de dos preguntas](docs/tutorial.md).
 
-Para instalar las doce habilidades necesitas además Git y Codex CLI con soporte para plugins. Elige una sola de estas opciones.
+Para instalar las trece habilidades necesitas además Git y Codex CLI con soporte para plugins. Elige una sola de estas opciones.
 
 **OCI Local.** Si ya tienes este catálogo, comprueba si incluye el plugin con `codex plugin list --marketplace oci-local --available --json`. Si está disponible y aún no lo instalaste, ejecuta en PowerShell `codex plugin add oracle-database-select-ai-agent-framework@oci-local --json`. Verifica que figure instalado y habilitado con `codex plugin list --marketplace oci-local --json`.
 
@@ -58,7 +58,8 @@ Para las consultas reales se necesita una sesión autorizada con `python-oracled
 | [select-ai-mcp](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/SKILL.md) | Hojas SQL por identidad, pruebas de permisos y revocación de acceso a equipos por MCP |
 | [select-ai-prompts](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-prompts/SKILL.md) | Revisiones de instrucciones en Markdown con huellas verificables |
 | [select-ai-sandbox](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-sandbox/SKILL.md) | Equipos temporales para probar cambios con las funciones autorizadas del proyecto |
-| [select-ai-diagnostics](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-diagnostics/SKILL.md) | Causa del fallo y comprobación del turno en el historial de Oracle |
+| [select-ai-diagnostics](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-diagnostics/SKILL.md) | Clasificación del fallo y comprobación del turno en el historial de Oracle |
+| [select-ai-benchmark](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-benchmark/SKILL.md) | Precisión, latencia y coste medido de dos modelos OCI con las mismas instrucciones |
 | [select-ai-stability](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-stability/SKILL.md) | Variaciones de respuesta, ruta y llamadas entre repeticiones |
 | [select-ai-campaign](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-campaign/SKILL.md) | Piloto con presupuesto y criterios para ampliar la comparación |
 | [select-ai-learning](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-learning/SKILL.md) | Casos de regresión que conviene repetir en la siguiente revisión |
@@ -66,6 +67,14 @@ Para las consultas reales se necesita una sesión autorizada con `python-oracled
 Para probar una instrucción nueva, pide a Codex «Usa `$select-ai-campaign` para repetir los fallos anteriores con un control y detenerte al terminar el piloto». El [flujo de evaluación](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-eval/references/workflow.md) explica qué aporta tu proyecto y cómo interpretar la decisión.
 
 Para preparar una entrega pide **«Usa $select-ai-mcp para inspeccionar cómo compartir el equipo con un consumidor de prueba. Conserva la autorización de la aplicación»**. El [procedimiento MCP](plugins/oracle-database-select-ai-agent-framework/skills/select-ai-mcp/references/operacion.md) distingue acceso nativo y acceso mediado por la aplicación. Los scripts funcionan sin red y generan hojas independientes para revisión.
+
+## Cómo funciona
+
+El piloto repite los fallos conocidos junto con preguntas de control. Si B cumple el objetivo y conserva los aciertos y las llamadas requeridas, puedes ampliar la prueba a las preguntas reservadas. El equipo activo permanece intacto.
+
+[![El piloto compara dos equipos de Oracle, verifica su historial y decide si amplía la prueba. Si se pierde la conexión, concilia los turnos pendientes.](docs/assets/arquitectura.png)](docs/architecture.md)
+
+[Descargar el diagrama interactivo](docs/assets/evaluacion.html) · [Probar la comparación de tiempos sin Oracle](docs/tutorial.md#comparar-tiempos-sin-conectarse-a-oci)
 
 ## Documentación
 
