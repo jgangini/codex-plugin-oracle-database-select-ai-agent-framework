@@ -4,19 +4,8 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
-from campaign import Campaign, replay, fingerprint, CONTEXT, REVISION
-
-
-def manifest():
-    return dict(context={k: fingerprint(k) for k in CONTEXT},
-                versions={arm: {k: fingerprint([k, arm]) for k in REVISION} for arm in "AB"},
-                cases=[dict(id=1, kind="answer", family="catalog", split="test"),
-                       dict(id=2, kind="negative", family="absence", split="holdout")], max_turns=4)
-
-
-def verdict(arm, case, flag):
-    return dict(arm=arm, case=case, verified=flag != "error", route="example",
-                execution_hash=fingerprint([arm, case]) if flag != "error" else None, state=flag, ms=20)
+from campaign import Campaign, replay, fingerprint
+from trial_fixtures import manifest, verdict
 
 
 class Checks(unittest.TestCase):

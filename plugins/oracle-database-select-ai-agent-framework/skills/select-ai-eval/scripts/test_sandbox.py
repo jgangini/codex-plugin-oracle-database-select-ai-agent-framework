@@ -1,38 +1,7 @@
-import json
 import unittest
 
 from sandbox import isolated
-
-
-class Registry:
-    """Owner cursor double. Only the exact bound name may be read or removed."""
-    def __init__(self):
-        self.data = {}
-        self.dropped = []
-        self.fail_create = None
-
-    def execute(self, sql, **args):
-        name = args["n"]
-        if "create_" in sql:
-            if name in self.data or name == self.fail_create:
-                raise RuntimeError("creation failed")
-            self.data[name] = (args["marker"], json.loads(args["attrs"]))
-        elif "drop_" in sql:
-            del self.data[name]
-            self.dropped.append(name)
-        elif "user_cloud_ai_profiles" in sql:
-            self.row = ("ENABLED",)
-        elif "select description" in sql:
-            self.row = (self.data[name][0],) if name in self.data else None
-        else:
-            self.rows = [("ENABLED", k, v if isinstance(v, str) else json.dumps(v))
-                         for k, v in self.data.get(name, ("", {}))[1].items()]
-
-    def fetchone(self):
-        return self.row
-
-    def fetchall(self):
-        return self.rows
+from trial_fixtures import Registry
 
 
 class TrialTest(unittest.TestCase):

@@ -1,7 +1,7 @@
 """Categorize a turn without logging prompts, provider messages or SQL."""
-from campaign import fingerprint, require
+from audit_records import fingerprint, require
+from telemetry import INVOCATION, validate_timing
 from oracle_adapter import _elapsed_ms, identifier, read_value
-from telemetry import INVOCATION, validate
 
 
 def classify(reply, *, failure=None, expected=()):
@@ -84,7 +84,7 @@ def measure(cursor, team, execution, *, diagnostic=None, client_ms=None, server_
                   calls=calls, first_ms=_elapsed_ms(start, first), tool_ms=_elapsed_ms(first, last),
                   last_ms=_elapsed_ms(last, end), team_ms=_elapsed_ms(start, end),
                   diagnostic=diagnostic, client_ms=client_ms, server_ms=server_ms)
-    validate(result)
+    validate_timing(result)
     return result
 
 

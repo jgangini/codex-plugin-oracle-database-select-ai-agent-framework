@@ -1,10 +1,9 @@
 """Recover interrupted owner-side trials without resending or grading missing replies."""
 from pathlib import Path
-import re
 
 from campaign import ARMS, Campaign, create, fingerprint, read, require, validate
 from diagnostics import reconcile, terminal
-from sandbox import Sandbox, _cleanup, _owner, _verify
+from sandbox import Sandbox, _cleanup, _owner
 
 
 def _identity(cursor):
@@ -41,6 +40,8 @@ def _ledgers(run):
             require(index == len(trials) and read(marker) == {"plan": ledger.sha}, "Trial marker changed")
             trials.append((index, ledger))
     require(trials, "Missing initial trial")
+    if (folder / "lesson.json").exists():
+        require(len(trials) >= study["repetitions"], "Missing completed pilot")
     return trials
 
 
@@ -81,21 +82,7 @@ def _restore(path, run, cursor, configs, authorized, retiring=False):
             shared = envs["A"].tools
         env = Sandbox(cursor, cfg["bundle"], cfg["profile"], cfg["functions"], meta["tag"], shared)
         require(meta["binding"] == _binding(env), "Trial configuration changed")
-        marker = meta["marker"]
-        require(re.fullmatch(r"Temporary test [0-9a-f]{32}", marker), "Invalid trial marker")
-        env._marker, env._made = marker, []
-        if not retiring:
-            env._check_profile()
-        for kind, name, attrs in env._entries:
-            if (kind, name) in env.owned:
-                actual = _owner(cursor, kind, name, missing=False)
-                if retiring and actual is False:
-                    continue  # A previous cleanup may have disconnected partway through.
-                require(actual == marker, "Temporary marker changed")
-                env._made.append((kind, name))
-            elif retiring:
-                continue  # Shared resources are never cleanup targets.
-            _verify(cursor, kind, name, attrs)
+        env.attach(meta["marker"], retiring=retiring)
         envs[arm] = env
     require(envs["A"].team != envs["B"].team, "Expected distinct teams")
     return envs, plan

@@ -7,9 +7,7 @@ import unittest
 from campaign import Campaign, read
 import recovery
 from sandbox import isolated
-from test_campaign import manifest
-from test_sandbox import Registry
-from test_workflow import response
+from trial_fixtures import Registry, manifest, response
 import workflow
 
 
@@ -161,6 +159,24 @@ class Recovery(unittest.TestCase):
         self.retire()
         self.assertEqual(list(self.c.data), ["EXISTING"])
 
+    def test_completed_study_requires_last_pilot_before_cleanup(self):
+        self.run = self.receipt.parent / "workflow"
+
+        def execute(index, arm, case):
+            if not self.receipt.exists():
+                self.prepare()
+            return response(index, arm, case, "supported")
+
+        workflow.run(self.run, plan=manifest(), pilot_ids=[1], stage="pilot",
+                     repetitions=2, budget=dict(turns=4), authorized=True, hypothesis="Hypothesis",
+                     snapshot=manifest, reconcile=lambda *_: None, execute=execute)
+        (self.run / "pilot-1").rename(self.run / "backup")
+        (self.run / "pilot-1.started.json").rename(self.run / "backup-marker")
+        for operation in (self.recover, self.retire):
+            with self.assertRaisesRegex(ValueError, "Missing completed pilot"):
+                operation()
+        self.assertFalse(self.c.dropped)
+
     def test_integration_two_pilots_resume_no_second_charge(self):
         self.run = self.receipt.parent / "workflow"
         options = dict(folder=self.run, plan=manifest(), pilot_ids=[1], stage="pilot",
@@ -185,7 +201,3 @@ class Recovery(unittest.TestCase):
         self.assertFalse(result["pilot"]["advance"])
         self.retire()
         self.assertFalse(self.c.data)
-
-
-if __name__ == "__main__":
-    unittest.main()

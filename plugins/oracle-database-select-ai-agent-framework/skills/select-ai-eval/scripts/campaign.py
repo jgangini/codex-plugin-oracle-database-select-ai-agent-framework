@@ -1,55 +1,17 @@
 """Offline, paired evaluation ledger for Oracle Select AI Agent. Python 3.10+."""
 import argparse
-import hashlib
 import json
-import os
 import tempfile
 import re
 import statistics
 from collections import Counter, defaultdict
 from pathlib import Path
 
-ARMS = ("A", "B")
-SUCCESS = {"answer": "supported", "negative": "abstained", "identifier": "supported"}
-UNSCORED = {"error", "unverified", "review"}
-STATES = {"supported", "incorrect", "unsupported", "abstained", "clarify"} | UNSCORED
-CONTEXT = {"cases", "corpus", "access", "profiles", "retrieval", "bindings", "scorer"}
-REVISION = {"role", "task", "tool"}
-DIGEST = re.compile(r"[a-f0-9]{64}")
+from audit_records import (ARMS, CONTEXT, DIGEST, REVISION, STATES, SUCCESS, UNSCORED,
+                           create, distribution, fingerprint, read, require)
 
 
-def require(test, problem):
-    if not test:
-        raise ValueError(problem)
-
-
-def read(path):
-    return json.loads(Path(path).read_text(encoding="utf-8-sig"))
-
-
-def create(path, obj):
-    # Publish only complete JSON. An exclusive link never replaces a competing record.
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as temp:
-        staging = Path(temp.name)
-    try:
-        with staging.open("w", encoding="utf8") as f:
-            json.dump(obj, f, ensure_ascii=False, indent=2, allow_nan=False)
-            f.write("\n")
-            f.flush()
-            os.fsync(f.fileno())
-        os.link(staging, path)
-    finally:
-        staging.unlink(missing_ok=True)
-
-
-def fingerprint(data):
-    raw = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-    return hashlib.sha256(raw.encode()).hexdigest()
-
-
-def validate(plan):
-    require(set(plan) == {"context", "versions", "cases", "max_turns"}, "Invalid manifest")
-    require(set(plan["context"]) == CONTEXT, "Incomplete comparison context")
+def _validate_versions(plan):
     versions = plan["versions"]
     require(set(versions) == set(ARMS) and versions["A"] != versions["B"], "Expected two distinct revisions")
     keys = REVISION
@@ -61,6 +23,12 @@ def validate(plan):
         require(set(version) == keys, "Missing role, task or tool hash")
     for group in (plan["context"], *versions.values()):
         require(all(isinstance(h, str) and DIGEST.fullmatch(h) for h in group.values()), "Expected SHA-256 fingerprints")
+
+
+def validate(plan):
+    require(set(plan) == {"context", "versions", "cases", "max_turns"}, "Invalid manifest")
+    require(set(plan["context"]) == CONTEXT, "Incomplete comparison context")
+    _validate_versions(plan)
     cases = plan["cases"]
     require(bool(cases) and isinstance(cases, list), "Missing cases")
     ids = set()
@@ -213,11 +181,9 @@ class Campaign:
                     samples[call["name"]].append(call["ms"])
             summary["tools"] = {}
             for name, values in samples.items():
-                measured = sorted(ms for ms in values if ms is not None)
-                n = len(measured)
-                summary["tools"][name] = dict(calls=len(values), measured=n,
-                    median_ms=statistics.median(measured) if n else None,
-                    p95_ms=measured[(95 * n - 1) // 100] if n else None)
+                sample = distribution(ms for ms in values if ms is not None)
+                summary["tools"][name] = dict(calls=len(values), measured=sample["count"],
+                                               median_ms=sample["median_ms"], p95_ms=sample["p95_ms"])
         return summary
 
     def _groups(self, pairs):

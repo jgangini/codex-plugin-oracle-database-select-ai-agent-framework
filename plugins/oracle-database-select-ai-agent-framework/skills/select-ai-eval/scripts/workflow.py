@@ -1,10 +1,9 @@
 """Bounded A/B campaigns with repeated pilots and explicit promotion to a full test."""
 from pathlib import Path
 
-from benchmark import latency_gate
 from experience import remember
-from campaign import SUCCESS, UNSCORED, ARMS, Campaign, create, fingerprint, read, require, validate
-from learning import summarize
+from campaign import ARMS, Campaign, create, fingerprint, read, require, validate
+from scoring import regression, summarize
 
 
 def _policy(plan, ids, repetitions, budget, stage):
@@ -18,10 +17,14 @@ def _policy(plan, ids, repetitions, budget, stage):
     turns = len(ids) * repetitions * len(ARMS)
     if stage == "full":
         turns += len(plan["cases"]) * len(ARMS)
-    for unit, limit in budget.items():
-        if unit == "turns":
-            require(type(limit) is int and turns <= limit, "Turn budget exceeded")
-        else:
+    _check_budget(budget, turns)
+
+
+def _check_budget(budget, turns):
+    require(type(budget["turns"]) is int and turns <= budget["turns"], "Turn budget exceeded")
+    for unit in ("calls", "micros"):
+        if unit in budget:
+            limit = budget[unit]
             require(isinstance(limit, list) and len(limit) == 2 and
                     all(type(n) is int and n > 0 for n in limit), "Expected [total, per-turn ceiling]")
             require(turns * limit[1] <= limit[0], "Cumulative budget exceeded")
@@ -48,14 +51,6 @@ def _open_trial(folder, plan):
     return ledger, sealed
 
 
-def _regression(case, a, b):
-    success = SUCCESS[case["kind"]]
-    missing = not b["verified"] or not b.get("tool_calls")
-    return (b["state"] in UNSCORED | {"incorrect", "unsupported"} or
-            (a["state"] == success and b["state"] != success) or
-            (missing and (case["kind"] != "negative" or bool(a.get("tool_calls")))))
-
-
 def _partial(ledger):
     observed, pairs, waiting, pending = ledger._observations()
     require(not waiting and len(pairs)*2 == sum(map(len, observed.values())), "Incomplete pair")
@@ -75,7 +70,7 @@ def _execute(folder, plan, get_plan, execute, reconcile, index, stop=False):
         for arm in arms:
             if [arm, i] in pending:
                 ledger.run_one(arm, i, get_plan, lambda a, j: execute(index, a, j), lambda a, j, r: r)
-        if stop and _regression(case, *(read(ledger._path(a, i, "result")) for a in ARMS)):
+        if stop and regression(case, *(read(ledger._path(a, i, "result")) for a in ARMS)):
             return _partial(ledger)
     return _collect(ledger)
 
@@ -86,6 +81,28 @@ def _remember(folder, summary, name="lesson.json"):
         require(read(path) == summary, "Learning record changed")
     else:
         create(path, summary)
+
+
+def _score(spec, plan, rounds, archive, phase):
+    decision = summarize(plan, rounds, objective=spec.get("objective", "accuracy"))
+    if archive is not None:
+        evidence = fingerprint([[r["execution_hash"] for _, r in sorted(t.items())] for t in rounds])
+        remember(archive, spec, decision, evidence, phase)
+    return decision
+
+
+def _finish(folder, plan, trials, final, spec, archive):
+    prior = {r["execution_hash"] for t in trials for r in t.values() if r["execution_hash"]}
+    require(not any(r["execution_hash"] in prior for r in final.values()), "Reused pilot evidence")
+    ids = {i for _, i in final}
+    subset = dict(plan, cases=[c for c in plan["cases"] if c["id"] in ids])
+    remaining = len(plan["cases"]) - len(ids)
+    key = "stopped" if remaining else "full"
+    decision = _score(spec, subset, [final], archive, key)
+    _remember(folder / "full", decision, "stopped.json" if remaining else "lesson.json")
+    if remaining:
+        return dict(stopped=decision, remaining_pairs=remaining)
+    return dict(full=decision)
 
 
 def run(folder, *, plan, pilot_ids, repetitions, budget, stage, snapshot,
@@ -104,15 +121,6 @@ def run(folder, *, plan, pilot_ids, repetitions, budget, stage, snapshot,
     if objective != "accuracy" or stop_on_regression:
         spec.update(objective=objective, stop_on_regression=stop_on_regression)
 
-    def score(current_plan, rounds, phase):
-        decision = summarize(current_plan, rounds)
-        if objective == "latency":
-            latency_gate(current_plan, rounds, decision)
-        if archive is not None:
-            evidence = fingerprint([[r["execution_hash"] for _, r in sorted(t.items())] for t in rounds])
-            remember(archive, spec, decision, evidence, phase)
-        return decision
-
     if not folder.exists():
         folder.mkdir(parents=True, mode=0o700)
         create(folder / "study.json", spec)
@@ -129,21 +137,10 @@ def run(folder, *, plan, pilot_ids, repetitions, budget, stage, snapshot,
     pilot = subset()
     trials = [_execute(folder / f"pilot-{i}", pilot, subset, execute, reconcile, i)
               for i in range(repetitions)]
-    decision = score(pilot, trials, "pilot")
+    decision = _score(spec, pilot, trials, archive, "pilot")
     _remember(folder, dict(spec=spec, pilot=decision))
     result = dict(pilot=decision)
     if stage == "full" and decision["advance"]:
         final = _execute(folder / "full", plan, current, execute, reconcile, repetitions, stop_on_regression)
-        prior = {r["execution_hash"] for t in trials for r in t.values() if r["execution_hash"]}
-        require(not any(r["execution_hash"] in prior for r in final.values()), "Reused pilot evidence")
-        ids = {i for _, i in final}
-        subset_plan = dict(plan, cases=[c for c in plan["cases"] if c["id"] in ids])
-        complete = len(ids) == len(plan["cases"])
-        key = "full" if complete else "stopped"
-        result[key] = score(subset_plan, [final], key)
-        if complete:
-            _remember(folder / "full", result[key])
-        else:
-            result["remaining_pairs"] = len(plan["cases"]) - len(ids)
-            _remember(folder / "full", result[key], name="stopped.json")
+        result.update(_finish(folder, plan, trials, final, spec, archive))
     return result

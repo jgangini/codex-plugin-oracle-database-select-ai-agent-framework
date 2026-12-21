@@ -6,9 +6,12 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, Mock
 
-from campaign import fingerprint
+from oracle_adapter import history
+from trial_fixtures import verdict
+
+from audit_records import fingerprint
 import diagnostics
 from telemetry import summarize
 
@@ -114,3 +117,43 @@ class Offline(unittest.TestCase):
             run = subprocess.run(command, text=True, capture_output=True)
             self.assertNotEqual(run.returncode, 0)
             self.assertNotIn("secret", run.stdout + run.stderr)
+
+
+class Diagnostics(unittest.TestCase):
+    def test_reason_without_payload(self):
+        row = dict(verified=True, calls=["READ"], reason="not_found", prompt="private")
+        self.assertEqual(diagnostics.classify(row), "not_found")
+        self.assertEqual(diagnostics.classify(row, expected=["OTHER"]), "unexpected_tool")
+        self.assertEqual(diagnostics.classify(row, failure="null_name"), "null_name")
+        self.assertEqual(diagnostics.classify(dict(row, diagnostic="reader_empty")), "reader_error")
+        self.assertEqual(diagnostics.classify(dict(row, calls=[])), "missing_call")
+
+    def test_completed_history_with_disallowed_or_missing_tool(self):
+        cursor = Mock()
+        for name, reason in [(None, "missing_call"), ("OTHER", "unexpected_tool")]:
+            cursor.fetchall.return_value = [("SUCCEEDED", name, None, None)]
+            row = history(cursor, "qa", "run", expected_tools=["READ"])
+            self.assertFalse(row["verified"])
+            self.assertEqual(diagnostics.classify(row), reason)
+        cursor.fetchall.return_value = []
+        row = history(cursor, "qa", "run", expected_tools=["READ"])
+        self.assertEqual(diagnostics.classify(row), "unverified")
+
+    def test_owner_scope_and_conflicts(self):
+        class Cursor(list):
+            def execute(self, sql, team):
+                self.team = team
+        cursor = Cursor([("execution","FAILED","turn-key","input_fence")])
+        def lookup():
+            return diagnostics.terminal(cursor, "qa", lambda t:t=="turn-key")
+        h = lookup()
+        self.assertEqual(cursor.team, "QA")
+        self.assertNotIn("turn-key", str(h))
+        r = diagnostics.reconcile(verdict("B",1,"error"), h)
+        self.assertEqual(r["execution_hash"], fingerprint("execution"))
+        with self.assertRaises(ValueError):
+            diagnostics.reconcile(verdict("B",1,"supported"), h)
+        cursor.append(cursor[0])
+        self.assertIsNone(lookup())
+        cursor[:] = [("execution","RUNNING","turn-key",None)]
+        self.assertIsNone(lookup())

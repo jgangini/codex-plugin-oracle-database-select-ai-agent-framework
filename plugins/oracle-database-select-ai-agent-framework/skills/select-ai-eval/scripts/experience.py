@@ -1,7 +1,7 @@
 """Append only aggregate decisions. No raw inputs, routes or per-case data."""
 from pathlib import Path
 
-from campaign import ARMS, create, fingerprint, read, require
+from audit_records import create, fingerprint, read, require
 
 
 def remember(directory, spec, decision, evidence, stage):
@@ -11,7 +11,7 @@ def remember(directory, spec, decision, evidence, stage):
     key = fingerprint([spec, stage, evidence])
     record = dict(study=key, stage=stage, context=fingerprint(decision["context"]),
                   hypothesis=spec["hypothesis"], objective=spec.get("objective", "accuracy"),
-                  revisions={a: fingerprint(revision[a]) for a in ARMS},
+                  revisions={a: fingerprint(revision[a]) for a in revision},
                   repetitions=decision["repetitions"], cases=len(decision["cases"]),
                   totals=decision["totals"], checks=decision["checks"],
                   passed=decision["advance"] and stage != "stopped")

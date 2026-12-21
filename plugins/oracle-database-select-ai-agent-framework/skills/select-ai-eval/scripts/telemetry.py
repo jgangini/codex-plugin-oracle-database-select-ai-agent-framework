@@ -2,11 +2,9 @@
 import argparse
 from collections import Counter
 import json
-from math import ceil
 from pathlib import Path
-from statistics import median
 
-from campaign import DIGEST, require
+from audit_records import DIGEST, distribution, require
 
 
 INVOCATION = {"null_name", "invalid_tool", "input_fence", "input_joined", "quoted_name"}
@@ -25,7 +23,7 @@ _CLOCKS = ("team_ms", "client_ms", "server_ms")
 _GAPS = {"outside_server_ms": "server_ms", "outside_team_ms": "team_ms"}
 
 
-def validate(row):
+def validate_timing(row):
     """Reject invalid measurements. Null means unavailable, not zero."""
     require(isinstance(row, dict), "Expected a timing record")
     state, reason = row.get("state"), row.get("reason")
@@ -49,12 +47,6 @@ def validate(row):
                 "Tool window outside team interval")
 
 
-def _distribution(values):
-    values.sort()
-    return dict(count=len(values), median_ms=median(values) if values else None,
-                p95_ms=values[ceil(.95 * len(values)) - 1] if values else None)
-
-
 def _items(records):
     require(isinstance(records, (dict, list)), "Expected a map or list of turns")
     if isinstance(records, dict):
@@ -68,6 +60,24 @@ def _items(records):
             yield row.get("execution_hash"), row
 
 
+def _sample(samples, row):
+    for name in _PHASES + _CLOCKS:
+        if row.get(name) is not None:
+            samples[name].append(row[name])
+    client = row.get("client_ms")
+    if client is None:
+        return False
+    conflict = False
+    for gap, clock in _GAPS.items():
+        if row.get(clock) is None:
+            continue
+        if client < row[clock]:
+            conflict = True
+        else:
+            samples[gap].append(client - row[clock])
+    return conflict
+
+
 def summarize(records, *additional):
     """Accept hash-keyed audits or lists of measured turns, once per execution."""
     samples = {key: [] for key in (*_PHASES, *_CLOCKS, *_GAPS)}
@@ -79,7 +89,7 @@ def summarize(records, *additional):
             require(isinstance(key, str) and DIGEST.fullmatch(key) and key not in seen,
                     "Invalid or repeated execution hash")
             seen.add(key)
-            validate(row)
+            validate_timing(row)
             with_calls += row["calls"] > 0
             reason, diagnostic = row["reason"], row.get("diagnostic")
             reasons[reason] += 1
@@ -87,24 +97,11 @@ def summarize(records, *additional):
                 diagnostics[diagnostic] += 1
             # Team failure and local delivery are independent observations.
             layers[_LAYER[reason if reason != "ok" else diagnostic or reason]] += 1
-            for name in _PHASES + _CLOCKS:
-                if row.get(name) is not None:
-                    samples[name].append(row[name])
-            client = row.get("client_ms")
-            if client is not None:
-                bad_clock = False
-                for gap, clock in _GAPS.items():
-                    if row.get(clock) is None:
-                        continue
-                    if client < row[clock]:
-                        bad_clock = True
-                    else:
-                        samples[gap].append(client - row[clock])
-                inconsistent += bad_clock
+            inconsistent += _sample(samples, row)
     require(seen, "Missing measurements")
     return dict(turns=len(seen), with_calls=with_calls, reasons=dict(reasons),
                 diagnostics=dict(diagnostics), layers=dict(layers), clock_conflicts=inconsistent,
-                timings={k: _distribution(v) for k, v in samples.items()})
+                timings={k: distribution(v) for k, v in samples.items()})
 
 
 def _unique(pairs):

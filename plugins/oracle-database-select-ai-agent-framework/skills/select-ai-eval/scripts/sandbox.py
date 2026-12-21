@@ -104,6 +104,26 @@ class Sandbox:
         self.owned = [(kind, name) for kind, name, _ in self._entries
                       if kind != 'tool' or shared_tools is None]
 
+    def attach(self, marker, *, retiring=False):
+        """Reconstruct the receipt's inventory only after all checks succeed."""
+        if not re.fullmatch(r"Temporary test [0-9a-f]{32}", marker):
+            raise ValueError("Invalid trial marker")
+        if not retiring:
+            self._check_profile()
+        made = []
+        for kind, name, attrs in self._entries:
+            if (kind, name) in self.owned:
+                actual = _owner(self.cursor, kind, name, missing=False)
+                if retiring and actual is False:
+                    continue  # A previous cleanup may have disconnected partway through.
+                if actual != marker:
+                    raise ValueError("Temporary marker changed")
+                made.append((kind, name))
+            elif retiring:
+                continue  # Shared resources are never cleanup targets.
+            _verify(self.cursor, kind, name, attrs)
+        self._marker, self._made = marker, made
+
     def defer_cleanup(self):
         """Keep history available until a coordinator reconciles an interrupted turn."""
         self._deferred = True
